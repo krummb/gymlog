@@ -183,6 +183,14 @@ function migrate(db) {
     }
   }
   if (db.programs && db.programs.sk4) db.progRev = Math.max(db.progRev || 0, 8);
+  if ((db.progRev || 0) < 9 && db.programs && db.programs.sk4) {
+    // 9 (skating doc 2026-11-25/29): S1 pull-ups 4 -> 3 sets + Pull-Up Negative (1 x 2-3); Low Walk is counted in steps, not metres
+    const a = db.programs.sk4.workouts.A, pu = a && a.items.find((i) => i.ex === "pull_up");
+    if (pu && pu.sets === 4) pu.sets = 3;
+    if (a && pu && !a.items.some((i) => i.ex === "pull_up_negative")) a.items.splice(a.items.indexOf(pu) + 1, 0, { ex: "pull_up_negative", sets: 1, min: 2, max: 3 });
+    if (db.exercises.low_walk && db.exercises.low_walk.repUnit === "m") db.exercises.low_walk.repUnit = "steps";
+  }
+  if (db.programs && db.programs.sk4) db.progRev = Math.max(db.progRev || 0, 9);
   linkActive(db);
   return db;
 }

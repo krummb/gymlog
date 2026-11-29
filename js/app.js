@@ -254,6 +254,14 @@ const baseId = (id) => String(id).split("#")[0]; // "cardio_z2#2" = a second rou
 const CARDIO = ["cardio_z2", "cardio_4x4", "backpack_walk"];
 const isMachine = (id) => baseId(id) === "cardio_z2" || baseId(id) === "cardio_4x4";
 const MFIELDS = [["dist", "Distance", "km"], ["kcal", "Calories", "kcal"], ["hr", "Avg heart rate", "bpm"], ["watts", "Avg watts", "W"], ["pace", "Avg pace", "/500 m"], ["rate", "Avg rate", "spm/rpm"], ["level", "Level / damper", ""]];
+const isInterval = (id) => baseId(id) === "cardio_4x4"; // hard reps end by themselves; each rep gets its own machine-screen boxes
+const IFIELDS = [["dist", "Distance", "m"], ["pace", "Pace", "/500 m"], ["kcal", "Calories", "kcal"], ["rate", "Rate", "spm"]];
+function intervalBox(id, i, title) {
+  const s = session(), st = s && s.entries[id] && s.entries[id].sets[i]; if (!st) return "";
+  const m = st.m || {};
+  return `<div class="mach ibox"><div class="mhead">${title || "Interval " + (i + 1)} <span class="small">· ${dur(st.reps)} (optional)</span></div>
+    <div class="mgrid">${IFIELDS.map(([f, l, u]) => `<label class="mf"><span>${l} <i>${u}</i></span><input class="si" data-ex="${id}" data-i="${i}" data-f="${f}" type="text" inputmode="${f === "pace" ? "text" : "decimal"}" value="${esc(m[f] || "")}"></label>`).join("")}</div></div>`;
+}
 const machChips = (cur, act) => `<div class="seg mchips">${MACHINES.map((m) => `<button class="btn ${cur === m ? "primary" : ""}" data-act="${act}" data-v="${m}">${m}</button>`).join("")}</div>`;
 const fmtClock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
@@ -362,7 +370,7 @@ function detail() {
           <div class="dinfo"><div class="tgt">${esc(tgt)}</div><div class="last">${esc(L.lastText(ex))}</div><div class="cue">${esc(ex.cue)}</div></div>
         </div>
         ${logged}
-        ${isMachine(item.ex) ? machinePanel(item.ex, s) : ""}
+        ${isMachine(item.ex) ? machinePanel(item.ex, s) : ""}${isInterval(item.ex) ? st.sets.map((_, i) => intervalBox(item.ex, i)).join("") : ""}
         <div class="noterow"><label for="xnote">Note</label><input id="xnote" data-ex="${item.ex}" value="${esc(ex.note)}" placeholder="seat height, notch, how it felt…"></div>
         ${hint ? `<div class="hint">${esc(hint)}</div>` : ""}
       </div>
@@ -580,6 +588,7 @@ function liveTick() {
     if (el) el.textContent = fmtClock(left);
   } else if (lv.phase === "hold") {
     const e = Math.floor((now - lv.t) / 1000), left = lv.goal - e;
+    if (left <= 0 && isInterval(lv.ex)) { liveStop(true); return; }
     if (left <= 0 && !lv.goalHit) { lv.goalHit = true; beep(1046, 0.15); setTimeout(() => beep(1046, 0.15), 220); render(); return; }
     else if (left > 0 && left <= 3 && lastBeep !== left) { lastBeep = left; beep(660, 0.08); }
     hv = left > 0 && left <= 3;
@@ -587,6 +596,20 @@ function liveTick() {
   }
   if (ov) ov.classList.toggle("hiviz", hv);
   liveT = setTimeout(liveTick, 200);
+}
+function liveStop(auto) {
+  const lv = ui.live, item = items().find((i) => i.ex === lv.ex);
+  const held = auto ? lv.goal : Math.max(1, Math.round((Date.now() - lv.t) / 1000));
+  if (ui.draft && ui.draft.ex === lv.ex) ui.draft.kg = lv.kg;
+  const r = logSet(item, lv.kg, held); if (!r) return;
+  lv.held = held;
+  if (r.done) { lv.phase = "done"; ui.restEnd = null; beep(660, 0.25); if (auto) render(); }
+  else {
+    const ex = db.exercises[lv.ex], n = r.done ? 0 : L.itemState(session(), item).sets.length;
+    // left then right back to back: no rest after the left side, straight to get-ready for the right
+    if (sideOf(ex, n) && n % 2 === 1 && ex.per !== "direction") { ui.restEnd = null; if (lv.prep) liveGo("prep", null, Date.now() + Math.min(3, lv.prep) * 1000); else liveGo("hold"); }
+    else { const sec = L.restFor(db, ex); startRest(sec); liveGo("rest", sec); }
+  }
 }
 // Blue button text on Today: set number only, never the side
 function liveLabel(ex, item, n) {
@@ -613,13 +636,13 @@ function liveView() {
       ${ex.fixed && !ex.noKg ? st("kg", "Added weight", `<i>+</i><b>${L.fmtKg(lv.kg)}</b><i>${L.unitOf(ex)}</i>`) : ""}
       <button class="btn primary lbtn" data-act="livestart">▶ Start</button>`;
   else if (lv.phase === "prep") main = `${side}<div class="lphase prep">Get ready</div><div class="lbig prep" id="livebig"></div>
-      <div class="lsub">then ${(ex.live || "hold").toLowerCase()} ${dur(lv.goal)}${kgTxt}</div><button class="btn lbtn" data-act="liveskiprest">Start now</button>`;
-  else if (lv.phase === "hold") main = `${side}<div class="lphase ${lv.goalHit ? "over" : "hold"}">${lv.goalHit ? "Goal reached · keep going" : ex.live || "Hold"}</div><div class="lbig ${lv.goalHit ? "over" : "hold"}" id="livebig"></div>
-      <div class="lsub">goal ${dur(lv.goal)}${kgTxt}</div><button class="btn primary lbtn stop" data-act="livestop">■ Stop · log ${L.grp(ex) > 1 && curN % L.grp(ex) !== 0 ? esc(sideOf(ex, curN).split(" ")[0].toLowerCase()) + " side" : "set"}</button>`;
+      <div class="lsub">then ${(ex.live || "hold").toLowerCase()} ${dur(lv.goal)}${kgTxt}</div><button class="btn lbtn" data-act="liveskiprest">Start now</button>${isInterval(lv.ex) && sets.length ? intervalBox(lv.ex, sets.length - 1, "Last interval") : ""}`;
+  else if (lv.phase === "hold") main = `${side}<div class="lphase ${lv.goalHit && !isInterval(lv.ex) ? "over" : "hold"}">${lv.goalHit && !isInterval(lv.ex) ? "Goal reached · keep going" : ex.live || "Hold"}</div><div class="lbig ${lv.goalHit ? "over" : "hold"}" id="livebig"></div>
+      <div class="lsub">goal ${dur(lv.goal)}${kgTxt}</div><button class="btn primary lbtn stop" data-act="livestop">${isInterval(lv.ex) ? "■ Stop early · log" : "■ Stop · log"} ${isInterval(lv.ex) ? "" : L.grp(ex) > 1 && curN % L.grp(ex) !== 0 ? esc(sideOf(ex, curN).split(" ")[0].toLowerCase()) + " side" : "set"}</button>`;
   else if (lv.phase === "rest") main = `${sideTxt ? `<div class="lside next">Next: ${esc(sideTxt.toLowerCase())}</div>` : ""}<div class="lphase rest">${ex.liveRest || "Rest"} · ${ex.live ? "interval" : "set"} ${setNo} of ${of} next</div><div class="lbig rest" id="livebig"></div>
-      <div class="lsub">Last ${ex.live ? "interval" : "set"}: ${dur(lv.held)}${kgTxt}</div><button class="btn lbtn" data-act="liveskiprest">Start next set now</button><button class="btn lbtn" data-act="liveend">End ${esc(ex.name)} here</button>`;
+      <div class="lsub">Last ${ex.live ? "interval" : "set"}: ${dur(lv.held)}${kgTxt}</div><button class="btn lbtn" data-act="liveskiprest">Start next set now</button><button class="btn lbtn" data-act="liveend">End ${esc(ex.name)} here</button>${isInterval(lv.ex) ? intervalBox(lv.ex, sets.length - 1, "Last interval") : ""}`;
   else main = `<div class="lphase over">All ${of} sets done</div><div class="lsub">${sets.map((x) => dur(x.reps)).join(" · ")}${kgTxt}</div>
-      ${isMachine(lv.ex) ? machinePanel(lv.ex, L.openSession(db)) : ""}
+      ${isInterval(lv.ex) ? intervalBox(lv.ex, sets.length - 1, "Last interval") : ""}${isMachine(lv.ex) ? machinePanel(lv.ex, L.openSession(db)) : ""}
       <button class="btn primary lbtn" data-act="liveclose">Next exercise</button>`;
   return `<div class="overlay live"><div class="win">
     <div class="title">${esc(ex.name)} · set ${setNo} of ${of}${sideTxt ? " · " + esc(sideTxt.toLowerCase()) : ""}<button class="x" data-act="liveclose" aria-label="Close">×</button></div>
@@ -954,20 +977,7 @@ const act = {
     if (f === "kg") lv.kg = L.stepWeight(ex, lv.kg, dir);
   },
   livestart: () => { beepInit(); wake(true); const lv = ui.live; db.settings.prepSec = lv.prep; save(db); liveGo(lv.prep ? "prep" : "hold"); },
-  livestop: () => {
-    const lv = ui.live, item = items().find((i) => i.ex === lv.ex);
-    const held = Math.max(1, Math.round((Date.now() - lv.t) / 1000));
-    if (ui.draft && ui.draft.ex === lv.ex) ui.draft.kg = lv.kg;
-    const r = logSet(item, lv.kg, held); if (!r) return;
-    lv.held = held;
-    if (r.done) { lv.phase = "done"; ui.restEnd = null; beep(660, 0.25); }
-    else {
-      const ex = db.exercises[lv.ex], n = r.done ? 0 : L.itemState(session(), item).sets.length;
-      // left then right back to back: no rest after the left side, straight to get-ready for the right
-      if (sideOf(ex, n) && n % 2 === 1 && ex.per !== "direction") { ui.restEnd = null; if (lv.prep) liveGo("prep", null, Date.now() + Math.min(3, lv.prep) * 1000); else liveGo("hold"); }
-      else { const sec = L.restFor(db, ex); startRest(sec); liveGo("rest", sec); }
-    }
-  },
+  livestop: () => liveStop(false),
   liveskiprest: () => { ui.restEnd = null; liveGo(ui.live.prep ? "prep" : "hold"); },
   liveend: () => { // stop the exercise here, keep the sets done
     const lv = ui.live, s = session();
@@ -1073,6 +1083,14 @@ document.addEventListener("click", (e) => {
   if (fn(el.dataset.v, el) !== "norender") render();
 });
 
+function saveSi(t) {
+  const s = session(), st = s && s.entries[t.dataset.ex] && s.entries[t.dataset.ex].sets[+t.dataset.i]; if (!st) return;
+  st.m = st.m || {};
+  const v = t.value.trim(); if (v) st.m[t.dataset.f] = v; else delete st.m[t.dataset.f];
+  if (!Object.keys(st.m).length) delete st.m;
+  persist();
+}
+document.addEventListener("input", (e) => { if (e.target.classList && e.target.classList.contains("si")) saveSi(e.target); });
 document.addEventListener("change", (e) => {
   const t = e.target;
   if (t.id === "ex_type") {
@@ -1090,6 +1108,7 @@ document.addEventListener("change", (e) => {
     if (v === "") delete ex.rest; else { const sec = parseRest(v); if (sec) ex.rest = sec; else alert("Use seconds (90) or minutes:seconds (1:30), between 10 s and 15 min."); }
     persist(); act.guide(); render();
   }
+  if (t.classList.contains("si")) saveSi(t);
   if (t.classList.contains("mi")) {
     const s = ensureSession(); if (!s) return;
     const e = L.entryFor(s, t.dataset.ex);

@@ -554,14 +554,20 @@ export const GUIDES = {
   "mistakes": "standing up between pushes; pushing backwards instead of sideways; standing knee caving in"
  },
  "low_walk": {
-  "cue": "Skating crouch, back flat, hands behind your back. Take slow steps forward without rising.",
+  "cue": "Skating crouch, back flat, hands behind your back. Take slow steps without rising. Count steps, not distance.",
   "steps": [
    "Sink into the skating position: knees well bent, chest leaning forward, back flat.",
    "Clasp your hands behind your back.",
-   "Walk forward slowly for 20 m, rolling through the whole foot and keeping your head at the same height.",
-   "Stand up and walk back easy."
+   "Take 20 slow steps. Walk 8-10 m, turn around in the crouch and come back if the space is short. Keep your head at the same height.",
+   "Stand up and shake the legs out."
   ],
-  "mistakes": "rising up with each step; rounding the back; rushing the steps"
+  "mistakes": "rising up with each step; rounding the back; rushing the steps; dragging the toes. No room at all? Use Skating Crouch Hold (in the exercise swap list)",
+  "extra": [
+   [
+    "Space and shoes",
+    "a short lane is enough. Lift each foot a few centimetres and place it down softly. Dragging the toes along the floor wears out shoes fast, so use old shoes if it keeps happening."
+   ]
+  ]
  },
  "db_sl_rdl": {
   "cue": "Stand on one leg, push your hips back and tip forward with a flat back. Dumbbell in the opposite hand. (Per leg.)",
@@ -779,5 +785,25 @@ export const GUIDES = {
    "Finish all reps, then switch sides. Add a dumbbell at your chest when 3 × 8 feels easy."
   ],
   "mistakes": "pushing off the floor foot; knee caving in; a bench so high that the hips tilt. Use a lower step if the knee hurts"
+ },
+ "skating_crouch_hold": {
+  "cue": "Skating crouch, back flat, hands behind your back. Hold still and breathe. Alternative to Low Walk when there's no room to walk.",
+  "steps": [
+   "Stand with your feet about shoulder-width apart and sink into the skating position: knees well bent over the toes, chest leaning forward, back flat.",
+   "Clasp your hands behind your back.",
+   "Hold for 20-30 s, breathing steadily and keeping your head at the same height.",
+   "Stand up and shake the legs out. If it's easy, go lower or add 5 s."
+  ],
+  "mistakes": "rising up as the legs tire; rounding the back; knees caving in; holding your breath. Stop the set before the form breaks"
+ },
+ "pull_up_negative": {
+  "cue": "Get to the top of the bar with a small jump or a step, then lower yourself slowly over 4-5 s to a full hang. Last set after the strict pull-ups.",
+  "steps": [
+   "Stand on a box or bench under the bar, or jump up, and get your chin over the bar. Shoulders down, chest up.",
+   "Lower slowly over 4-5 s, controlling the whole way, until your arms are straight.",
+   "Step down and reset. Do 2-3 reps.",
+   "Stop if the grip gives out or you drop fast. Keep the slow part slow."
+  ],
+  "mistakes": "dropping the last third; kicking or swinging; shrugging at the bottom; going for too many reps. Negatives cause a lot of soreness, so start with 1 set of 2-3. Stop at any pain in the fingers, wrist or elbow"
  }
 };
