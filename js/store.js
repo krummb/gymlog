@@ -190,7 +190,15 @@ function migrate(db) {
     if (a && pu && !a.items.some((i) => i.ex === "pull_up_negative")) a.items.splice(a.items.indexOf(pu) + 1, 0, { ex: "pull_up_negative", sets: 1, min: 2, max: 3 });
     if (db.exercises.low_walk && db.exercises.low_walk.repUnit === "m") db.exercises.low_walk.repUnit = "steps";
   }
-  if (db.programs && db.programs.sk4) db.progRev = Math.max(db.progRev || 0, 9);
+  if ((db.progRev || 0) < 10 && db.programs && db.programs.sk4) {
+    // 10 (skating doc 2026-11-29): BB Hip Thrust is back in S2 (B) as exercise 6, 3 x 10-12, before the optional Z2
+    const b = db.programs.sk4.workouts.B;
+    if (b && db.exercises.hip_thrust && !b.items.some((i) => i.ex === "hip_thrust")) {
+      const z = b.items.findIndex((i) => i.ex === "cardio_z2");
+      b.items.splice(z < 0 ? b.items.length : z, 0, { ex: "hip_thrust", sets: 3, min: 10, max: 12 });
+    }
+  }
+  if (db.programs && db.programs.sk4) db.progRev = Math.max(db.progRev || 0, 10);
   linkActive(db);
   return db;
 }

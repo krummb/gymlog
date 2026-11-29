@@ -302,3 +302,8 @@ footer .drives .drive { height:44px; position:relative; display:flex; align-item
 .lbig, .restclock, .warmclock { font-family:"Plex Mono", "Courier New", monospace; font-weight:700; }
 .gbad.ex { color:inherit; }
 .addcat summary{cursor:pointer;padding:6px 4px;font-weight:bold}.addcat .rt{float:right;font-weight:normal}.addrow{text-align:left}
+.mdet > summary { cursor:pointer; padding:4px 0; list-style:none; }
+.mdet > summary::-webkit-details-marker { display:none; }
+.mdet > summary::before { content:"▸ "; color:var(--amber); }
+.mdet[open] > summary::before { content:"▾ "; }
+.mdet[open] { display:flex; flex-direction:column; gap:4px; }

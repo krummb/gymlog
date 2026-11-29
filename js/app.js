@@ -15,7 +15,7 @@ function applyMode() {
 }
 applyMode();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyMode);
-const ui = { overUntil: 0, screen: "today", letter: null, active: null, draft: null, restEnd: null, dialog: null, live: null, openCats: new Set() };
+const ui = { overUntil: 0, screen: "today", letter: null, active: null, draft: null, restEnd: null, dialog: null, live: null, openCats: new Set(), mopen: {} };
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -296,9 +296,14 @@ function warmDetail() {
   return { top, info: "" };
 }
 
+// Collapsible wrapper (closed by default, so clicking through the exercise list doesn't make the page jump)
+function machWrap(id, inner, s) {
+  const en = s && s.entries[id], filled = en && ((en.machine && Object.keys(en.machine).length) || (en.sets || []).some((x) => x.m));
+  return `<details class="mdet" data-mid="${esc(id)}" ${ui.mopen[id] ? "open" : ""}><summary><span class="mhead">Machine screen</span> <span class="small">(optional${filled ? " · filled in" : ""})</span></summary>${inner}</details>`;
+}
 function machinePanel(id, s) {
   const m = (s && s.entries[id] && s.entries[id].machine) || {};
-  return `<div class="mach"><div class="mhead">Machine screen <span class="small">(optional)</span></div>${machChips(m.type, "machex")}
+  return `<div class="mach">${machChips(m.type, "machex")}
     <div class="mgrid">${MFIELDS.map(([f, l, u]) => `<label class="mf"><span>${l}${u ? " <i>" + u + "</i>" : ""}</span><input class="mi" data-ex="${id}" data-f="${f}" type="text" inputmode="${f === "pace" ? "text" : "decimal"}" value="${esc(m[f] || "")}"></label>`).join("")}</div></div>`;
 }
 
@@ -370,7 +375,7 @@ function detail() {
           <div class="dinfo"><div class="tgt">${esc(tgt)}</div><div class="last">${esc(L.lastText(ex))}</div><div class="cue">${esc(ex.cue)}</div></div>
         </div>
         ${logged}
-        ${isMachine(item.ex) ? machinePanel(item.ex, s) : ""}${isInterval(item.ex) ? st.sets.map((_, i) => intervalBox(item.ex, i)).join("") : ""}
+        ${isMachine(item.ex) ? machWrap(item.ex, machinePanel(item.ex, s) + (isInterval(item.ex) ? st.sets.map((_, i) => intervalBox(item.ex, i)).join("") : ""), s) : ""}
         <div class="noterow"><label for="xnote">Note</label><input id="xnote" data-ex="${item.ex}" value="${esc(ex.note)}" placeholder="seat height, notch, how it felt…"></div>
         ${hint ? `<div class="hint">${esc(hint)}</div>` : ""}
       </div>
@@ -642,7 +647,7 @@ function liveView() {
   else if (lv.phase === "rest") main = `${sideTxt ? `<div class="lside next">Next: ${esc(sideTxt.toLowerCase())}</div>` : ""}<div class="lphase rest">${ex.liveRest || "Rest"} · ${ex.live ? "interval" : "set"} ${setNo} of ${of} next</div><div class="lbig rest" id="livebig"></div>
       <div class="lsub">Last ${ex.live ? "interval" : "set"}: ${dur(lv.held)}${kgTxt}</div><button class="btn lbtn" data-act="liveskiprest">Start next set now</button><button class="btn lbtn" data-act="liveend">End ${esc(ex.name)} here</button>${isInterval(lv.ex) ? intervalBox(lv.ex, sets.length - 1, "Last interval") : ""}`;
   else main = `<div class="lphase over">All ${of} sets done</div><div class="lsub">${sets.map((x) => dur(x.reps)).join(" · ")}${kgTxt}</div>
-      ${isInterval(lv.ex) ? intervalBox(lv.ex, sets.length - 1, "Last interval") : ""}${isMachine(lv.ex) ? machinePanel(lv.ex, L.openSession(db)) : ""}
+      ${isInterval(lv.ex) ? intervalBox(lv.ex, sets.length - 1, "Last interval") : ""}${isMachine(lv.ex) ? machWrap(lv.ex, machinePanel(lv.ex, L.openSession(db)), L.openSession(db)) : ""}
       <button class="btn primary lbtn" data-act="liveclose">Next exercise</button>`;
   return `<div class="overlay live"><div class="win">
     <div class="title">${esc(ex.name)} · set ${setNo} of ${of}${sideTxt ? " · " + esc(sideTxt.toLowerCase()) : ""}<button class="x" data-act="liveclose" aria-label="Close">×</button></div>
@@ -1090,6 +1095,7 @@ function saveSi(t) {
   if (!Object.keys(st.m).length) delete st.m;
   persist();
 }
+document.addEventListener("toggle", (e) => { const d = e.target; if (d.classList && d.classList.contains("mdet")) ui.mopen[d.dataset.mid] = d.open; }, true);
 document.addEventListener("input", (e) => { if (e.target.classList && e.target.classList.contains("si")) saveSi(e.target); });
 document.addEventListener("change", (e) => {
   const t = e.target;
