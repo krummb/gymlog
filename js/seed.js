@@ -90,6 +90,15 @@ export const extraExercises = {
   // Recovery program (2026-11-25): gentle rest-day work
   band_ext_rotation:    { name: "Band External Rotation", type: "bodyweight", step: 2.5, per: "side", rest: 40 },
   db_side_ext_rotation: { name: "DB Side-Lying External Rotation", type: "weight", scale: DB_SCALE, step: 1, per: "side", rest: 40, start: 1 },
+  // Skating doc 2026-11-30 (Bird Dog) and Home mobility HM2 (2026-11-30). Reps per side = one set, left/right alternating (sides: false)
+  bird_dog:             { name: "Bird Dog", type: "bodyweight", step: 2.5, per: "side", sides: false, rest: 30 },
+  cat_cow:              { name: "Cat-Cow", type: "bodyweight", step: 2.5, rest: 5 },
+  dead_bug:             { name: "Dead Bug", type: "bodyweight", step: 2.5, per: "side", sides: false, rest: 30 },
+  glute_bridge_hold:    { name: "Glute Bridge Hold", type: "timed", fixed: true, noKg: true, step: 5, rest: 30, live: "Hold" },
+  figure4_stretch:      { name: "Figure-4 Glute Stretch (Lying)", type: "timed", fixed: true, noKg: true, step: 5, per: "side", rest: 10, live: "Stretch" },
+  supine_hamstring:     { name: "Supine Hamstring Stretch (Strap)", type: "timed", fixed: true, noKg: true, step: 5, per: "side", rest: 10, live: "Stretch" },
+  calf_stretch:         { name: "Calf Stretch (Wall)", type: "timed", fixed: true, noKg: true, step: 5, per: "side", rest: 10, live: "Stretch" },
+  childs_pose:          { name: "Child's Pose", type: "timed", fixed: true, noKg: true, step: 5, rest: 5, live: "Rest in it" },
   dead_hang:            { name: "Dead Hang", type: "timed", fixed: true, noKg: true, step: 5, rest: 50 },
   hip_flexor_stretch:   { name: "Hip Flexor Stretch (Half-Kneeling)", type: "timed", fixed: true, noKg: true, step: 5, per: "side", rest: 10 },
   thoracic_rotation:    { name: "Thoracic Rotation (Side-Lying)", type: "bodyweight", step: 2.5, per: "side", rest: 10 },
@@ -121,7 +130,7 @@ export const seedWorkouts = {
 // one set per leg/side (2 per leg = 4 sets) so the live timer runs each hold.
 export const skatingWorkouts = {
   A: { name: "S1 Up A - Intervals + Push", items: [it("cardio_4x4", 6, 60, 60), it("pallof_press", 2, 10, 10), it("db_bench", 3, 8, 10), it("pull_up", 3, 3, 3), it("pull_up_negative", 1, 2, 3), it("one_arm_row", 3, 10, 12), it("db_shoulder_press", 2, 8, 10, { ss: true }), it("face_pull", 2, 12, 15, { ss: true })] },
-  B: { name: "S2 Low A - Push-Off", items: [it("single_leg_balance", 4, 30, 30), it("copenhagen_short", 4, 15, 15), it("deadlift", 3, 5, 8), it("db_bulgarian", 3, 8, 10), it("cable_hip_abduction", 2, 12, 15), it("ball_leg_curl", 2, 10, 12), it("calf_raise", 3, 12, 15), it("hip_thrust", 3, 10, 12), it("cardio_z2", 1, 600, 600, { opt: true })] },
+  B: { name: "S2 Low A - Push-Off", items: [it("single_leg_balance", 4, 30, 30), it("copenhagen_short", 4, 15, 15), it("bird_dog", 2, 6, 6), it("deadlift", 3, 5, 8), it("db_bulgarian", 3, 8, 10), it("cable_hip_abduction", 2, 12, 15), it("ball_leg_curl", 2, 10, 12), it("calf_raise", 3, 12, 15), it("hip_thrust", 3, 10, 12), it("cardio_z2", 1, 600, 600, { opt: true })] },
   C: { name: "S3 Up B - Pull + Base", items: [it("back_extension", 2, 10, 12), it("seated_row", 3, 10, 12), it("incline_db_press", 3, 10, 12), it("reverse_fly", 2, 12, 15), it("straight_arm_pulldown", 2, 12, 15), it("hanging_knee_raise", 2, 8, 12), it("cardio_z2", 1, 1200, 1200)] },
   D: { name: "S4 Low B - Skate", items: [it("tibialis_raise", 2, 15, 20), it("single_leg_balance", 4, 30, 30), it("skater_bound", 2, 5, 5), it("goblet_squat", 3, 8, 12), it("db_sl_rdl", 2, 8, 8), it("slider_lateral_push", 2, 8, 8), it("low_walk", 2, 20, 20), it("side_plank", 4, 30, 30), it("cardio_z2", 1, 900, 900, { opt: true })] },
 };
@@ -136,10 +145,16 @@ export const recoveryWorkouts = {
   D: { name: "R4 Walk - Arms + Neck", items: [it("backpack_walk", 1, 1800, 1800), it("hammer_curl", 2, 12, 15, { kg: 6 }), it("triceps_pushdown", 2, 12, 15, { kg: 25 }), it("neck_iso", 8, 15, 15), ...forearms()] },
 };
 
+// Home mobility HM2 (2026-11-30): A = R5 floor session, B = R6 nightly legs. Per-side holds count entries (2 per set).
+export const homeWorkouts = {
+  A: { name: "R5 Floor session", items: [it("cat_cow", 1, 8, 8), it("thoracic_rotation", 2, 8, 8), it("dead_bug", 2, 6, 6), it("glute_bridge_hold", 2, 20, 20), it("hip_flexor_stretch", 4, 30, 30), it("figure4_stretch", 4, 30, 30), it("supine_hamstring", 4, 30, 30), it("childs_pose", 1, 45, 45)] },
+  B: { name: "R6 Nightly legs", items: [it("supine_hamstring", 2, 30, 30), it("figure4_stretch", 2, 30, 30), it("hip_flexor_stretch", 2, 30, 30), it("calf_stretch", 2, 30, 30)] },
+};
+
 // Short versions (skating doc 2026-11-25, 35-40 min). Holds "2 × 30 s (1 per leg)" = 2 sets.
 export const skatingShort = {
   A: [it("cardio_4x4", 6, 60, 60), it("db_bench", 2, 8, 10), it("pull_up", 3, 3, 3), it("one_arm_row", 2, 10, 12)],
-  B: [it("single_leg_balance", 2, 30, 30), it("copenhagen_short", 2, 15, 15), it("deadlift", 3, 5, 8), it("db_bulgarian", 2, 8, 10), it("cable_hip_abduction", 2, 12, 15), it("calf_raise", 2, 12, 15)],
+  B: [it("single_leg_balance", 2, 30, 30), it("copenhagen_short", 2, 15, 15), it("bird_dog", 1, 6, 6), it("deadlift", 3, 5, 8), it("db_bulgarian", 2, 8, 10), it("cable_hip_abduction", 2, 12, 15), it("calf_raise", 2, 12, 15)],
   C: [it("seated_row", 2, 10, 12), it("incline_db_press", 2, 10, 12), it("straight_arm_pulldown", 2, 12, 15), it("cardio_z2", 1, 1200, 1200)],
   D: [it("skater_bound", 3, 5, 5), it("goblet_squat", 2, 8, 12), it("db_sl_rdl", 2, 8, 8), it("slider_lateral_push", 2, 8, 8), it("side_plank", 2, 30, 30)],
 };

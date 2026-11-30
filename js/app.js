@@ -129,7 +129,7 @@ function wireImg(img) {
 function drivesBar() {
   const doneSet = L.cycleDone(db);
   const open = L.openSession(db);
-  const drives = L.LETTERS.map((l) => {
+  const drives = L.lettersOf(db).map((l) => {
     const isDone = doneSet.has(l) && !(open && open.workout === l);
     const [a, ...b] = db.workouts[l].name.split(/\s+-\s+/);
     return `<button class="drive ${l === ui.letter ? "sel" : ""} ${isDone ? "done" : ""}" data-act="letter" data-v="${l}" aria-label="Workout ${l}, ${esc(db.workouts[l].name)}${isDone ? ", done" : ""}"><span class="dl">${l}</span><span class="dn">${esc(a)}${b.length ? `<small>${esc(b.join(" - "))}</small>` : ""}</span></button>`;
@@ -214,7 +214,7 @@ function plan(item) {
   if (pst && pst.status === "todo") return pst.sets.length < n ? { sec: 0, next: p.ex, go: db.exercises[p.ex].name } : { sec: L.restFor(db, ex), next: p.ex };
   if (last) {
     const more = items().some((it) => it.ex !== item.ex && L.itemState(s, it).status === "todo");
-    return more ? { sec: db.settings.restSec, next: null, between: true } : { sec: 0, next: null };
+    return more ? { sec: L.restBetween(db), next: null, between: true } : { sec: 0, next: null };
   }
   return { sec: L.restFor(db, ex), next: item.ex };
 }
@@ -258,7 +258,7 @@ const baseId = (id) => String(id).split("#")[0]; // "cardio_z2#2" = a second rou
 const CARDIO = ["cardio_z2", "cardio_4x4", "backpack_walk"];
 const isMachine = (id) => baseId(id) === "cardio_z2" || baseId(id) === "cardio_4x4";
 const MFIELDS = [["dist", "Distance", "km"], ["kcal", "Calories", "kcal"], ["hr", "Avg heart rate", "bpm"], ["watts", "Avg watts", "W"], ["pace", "Avg pace", "/500 m"], ["rate", "Avg rate", "spm/rpm"], ["level", "Level / damper", ""]];
-const AUTO_END = ["single_leg_balance", "copenhagen_short", "copenhagen_long", "side_plank", "hip_flexor_stretch", "neck_iso", "plank", "skating_crouch_hold", "cardio_4x4"];
+const AUTO_END = ["single_leg_balance", "copenhagen_short", "copenhagen_long", "side_plank", "hip_flexor_stretch", "neck_iso", "plank", "skating_crouch_hold", "cardio_4x4", "glute_bridge_hold", "figure4_stretch", "supine_hamstring", "calf_stretch", "childs_pose"];
 // timed holds that end by themselves at the goal (exercise.autoEnd overrides; dead hang, Z2 and the walk count up until Stop)
 const isAuto = (id) => { const e = db.exercises[id]; return !!e && e.type === "timed" && (e.autoEnd != null ? e.autoEnd : AUTO_END.includes(baseId(id))); };
 const isInterval = (id) => baseId(id) === "cardio_4x4"; // hard reps end by themselves; each rep gets its own machine-screen boxes
@@ -407,12 +407,13 @@ function programList() {
       return `<div class="progrow ${on ? "on" : ""}"><span class="pcode">${esc(p.code)}</span><span class="pname">${esc(p.name)}<small>${n} session${n === 1 ? "" : "s"}${on ? " · active" : ""}</small></span>
         <span class="pbtns">${on ? "" : `<button class="btn" data-act="progswitch" data-v="${id}">Switch to</button>`}<button class="btn" data-act="progmenu" data-v="${id}" aria-label="More for ${esc(p.name)}">…</button></span></div>`;
     }).join("")}
-    <p class="small">Exercises, weights and history are shared by all programs. Each program keeps its own place in the A–D rotation. Below: the workouts of the active program.</p>
+    <div class="frow"><label for="progrest">Rest between exercises, this program (s)</label><input id="progrest" type="number" inputmode="numeric" value="${L.restBetween(db)}" placeholder="${db.settings.restSec}"></div>
+    <p class="small">Exercises, weights and history are shared by all programs. Each program keeps its own place in the rotation. Below: the workouts of the active program.</p>
   </div></div>`;
 }
 
 function programs() {
-  return programList() + L.LETTERS.map((l) => {
+  return programList() + L.lettersOf(db).map((l) => {
     const w = db.workouts[l];
     return `<div class="panel">
       <button class="pathbar wname" data-act="wrename" data-l="${l}" aria-label="Rename workout ${l}">▾ gym:\\${l} · ${esc(w.name)} <span class="small">✎</span></button>
@@ -471,7 +472,7 @@ const sideOf = (ex, n) => (!ex ? "" : ex.type !== "timed" ? (L.grp(ex) > 1 ? `${
   : ex.per === "leg" || ex.per === "side" ? `${n % 2 ? "Left" : "Right"} ${ex.per}` : "");
 const catOf = (id) => { const c = (db.exercises[id] && db.exercises[id].cat) || CATS[baseId(id)]; return CAT_ORDER.includes(c) ? c : "Other"; };
 function progTags(id) {
-  const ls = L.LETTERS.filter((l) => db.workouts[l].items.some((i) => i.ex === id));
+  const ls = L.lettersOf(db).filter((l) => db.workouts[l].items.some((i) => i.ex === id));
   return ls.map((l) => `<i class="ptag">${l}</i>`).join("");
 }
 // How-to text (cue, steps, mistakes) and pictures of an exercise
@@ -489,7 +490,7 @@ const imgsHtml = (id) => `<div class="gimgs gwrap"><div class="guideimg ph">Imag
 
 function exercisesScreen() {
   const inProg = {};
-  for (const l of L.LETTERS) for (const it of db.workouts[l].items) (inProg[it.ex] = inProg[it.ex] || []).push(l);
+  for (const l of L.lettersOf(db)) for (const it of db.workouts[l].items) (inProg[it.ex] = inProg[it.ex] || []).push(l);
   const groups = new Map(CAT_ORDER.map((c) => [c, []]));
   for (const [id, e] of Object.entries(db.exercises)) {
     if (e.alias) continue;
@@ -536,6 +537,7 @@ function syncPanel() {
     <button class="btn" data-act="syncnow">Sync now</button>${on ? '<button class="btn" data-act="syncoff">Remove token</button>' : ""}`;
 }
 
+const fmtBw = (b) => `${b.kg} kg`;
 function settings() {
   return `<div class="panel"><div class="pathbar">▾ gym:\\settings</div><div class="detail">
     <div class="frow"><label for="rest">Rest between exercises (s)</label><input id="rest" type="number" inputmode="numeric" value="${db.settings.restSec}"></div>
@@ -545,6 +547,10 @@ function settings() {
     <div class="setlabel">Live timer beeps</div>
     <div class="seg">${[["off", "Off"], ["on", "On"]].map(([v, t]) => `<button class="btn ${(db.settings.beeps ? "on" : "off") === v ? "primary" : ""}" data-act="beeps" data-v="${v}">${t}</button>`).join("")}</div>
     <p class="small">The last 3 seconds of every countdown flash yellow either way.</p>
+    <details class="bwdet" ${ui.bwopen ? "open" : ""}><summary class="setlabel">Body weight${(db.bodyLog || []).length ? ` · ${fmtBw(db.bodyLog[db.bodyLog.length - 1])}` : ""}</summary>
+      <div class="frow"><label for="bw">Today (kg)</label><input id="bw" type="text" inputmode="decimal" placeholder="e.g. 63.4"><button class="btn" data-act="bwsave">Save</button></div>
+      ${(db.bodyLog || []).slice(-8).reverse().map((b) => `<div class="small">${esc(b.date)} · ${esc(b.kg)} kg <button class="btn sq" data-act="bwdel" data-d="${esc(b.date)}" aria-label="Delete">×</button></div>`).join("")}
+      <p class="small">Private log for you and the PT chat; it is included in the sync and the backup.</p></details>
     <div class="setlabel">Recent workouts</div>
     ${recentHtml()}
     <div class="setlabel">General note</div>
@@ -672,7 +678,7 @@ function liveView() {
 
 // ---------- rest timer ----------
 let timerId = null;
-function startRest(sec = db.settings.restSec) {
+function startRest(sec = L.restBetween(db)) {
   ui.restEnd = Date.now() + sec * 1000;
   tick();
 }
@@ -844,7 +850,7 @@ const act = {
     const e = isNew ? { name: "", type: "weight", step: 2.5, cue: "", last: null, scale: null } : db.exercises[id];
     const timed = e.type === "timed";
     const cur = e.last ? (timed ? e.last.top : e.last.kg) : "";
-    const letters = L.LETTERS.map((l) => `<label><input type="checkbox" class="ex_in" value="${l}"> ${l}</label>`).join("");
+    const letters = L.lettersOf(db).map((l) => `<label><input type="checkbox" class="ex_in" value="${l}"> ${l}</label>`).join("");
     const cat = isNew ? "Other" : catOf(id);
     ui.dialog = { title: isNew ? "Add exercise" : e.name, tags: isNew ? "" : progTags(id), ok: false, body: `
       <div class="frow"><label for="ex_name">Name</label><input id="ex_name" type="text" value="${esc(e.name)}" placeholder="e.g. Cable fly"></div>
@@ -982,6 +988,14 @@ const act = {
     if (!confirm(`Delete ${p.name}? Its workout history stays in the log.`)) return "norender";
     p.deleted = true; persist(); ui.dialog = null;
   },
+  bwsave: () => {
+    const v = parseFloat(String($("#bw").value).replace(",", "."));
+    if (!Number.isFinite(v) || v < 20 || v > 300) { alert("Enter a weight in kg, e.g. 63.4"); return "norender"; }
+    const d = new Date(); const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    db.bodyLog = (db.bodyLog || []).filter((b) => b.date !== date).concat({ date, kg: Math.round(v * 10) / 10 }).sort((a, b) => a.date.localeCompare(b.date));
+    ui.bwopen = true; persist();
+  },
+  bwdel: (_, el) => { db.bodyLog = (db.bodyLog || []).filter((b) => b.date !== el.dataset.d); ui.bwopen = true; persist(); },
   wrename: (_, el) => {
     const w = db.workouts[el.dataset.l];
     const n = prompt(`Name of workout ${el.dataset.l} (e.g. "Up A - Push": the part before " - " is shown on the button)`, w.name);
@@ -1011,7 +1025,7 @@ const act = {
     const lv = ui.live;
     if ((lv.phase === "prep" || lv.phase === "hold") && !confirm("Stop without logging this set?")) return "norender";
     const done = lv.phase === "done";
-    liveClose(); if (done) { const n = firstOpenItem(); setActive(n ? n.ex : lv.ex); if (n) startRest(db.settings.restSec); }
+    liveClose(); if (done) { const n = firstOpenItem(); setActive(n ? n.ex : lv.ex); if (n) startRest(L.restBetween(db)); }
   },
   prest: (_, el) => {
     const ex = db.exercises[el.dataset.ex];
@@ -1113,7 +1127,7 @@ function saveSi(t) {
   if (!Object.keys(st.m).length) delete st.m;
   persist();
 }
-document.addEventListener("toggle", (e) => { const d = e.target; if (d.classList && d.classList.contains("mdet")) ui.mopen[d.dataset.mid] = d.open; }, true);
+document.addEventListener("toggle", (e) => { const d = e.target; if (d.classList && d.classList.contains("bwdet")) ui.bwopen = d.open; if (d.classList && d.classList.contains("mdet")) ui.mopen[d.dataset.mid] = d.open; }, true);
 document.addEventListener("input", (e) => { if (e.target.classList && e.target.classList.contains("si")) saveSi(e.target); });
 document.addEventListener("change", (e) => {
   const t = e.target;
@@ -1143,6 +1157,7 @@ document.addEventListener("change", (e) => {
   if (t.id === "gnote") { db.settings.globalNote = t.value; persist(); }
   if (t.id === "syncrepo") { const v = t.value.trim().replace(/^https?:\/\/github.com\//, "").replace(/\.git$/, ""); Sync.setConfig({ repo: v, hash: {} }); }
   if (t.id === "synctoken" && t.value.trim()) { Sync.setConfig({ token: t.value.trim(), err: null, hash: {}, pending: true }); t.value = ""; Sync.flush(db, true); }
+  if (t.id === "progrest") { const p = db.programs[db.activeProgram], n = parseInt(t.value, 10); if (n >= 0 && t.value !== "") p.restBetween = n; else delete p.restBetween; persist(); }
   if (t.id === "rest") { const n = parseInt(t.value, 10); if (n > 0) { db.settings.restSec = n; persist(); } }
   if (t.id === "importfile" && t.files[0]) {
     t.files[0].text().then((txt) => {

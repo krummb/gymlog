@@ -36,6 +36,7 @@ function setsText(ex, sets) {
 
 export function buildLog(db) {
   const L = [`# GymLog results`, ``, `Generated ${new Date().toISOString()} · kg · weights for dumbbells are per hand · reps listed per set in order · per-leg/side exercises listed L, R in order (L/R labels where logged separately)`, ``];
+  if ((db.bodyLog || []).length) L.push(`## Body weight`, ``, ...db.bodyLog.slice().reverse().map((b) => `- ${b.date}: ${b.kg} kg`), ``);
   L.push(`## Current exercise weights`, ``);
   for (const e of Object.values(db.exercises)) {
     if (!e.last || e.alias) continue;

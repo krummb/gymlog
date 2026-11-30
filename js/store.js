@@ -2,7 +2,7 @@
 // Later: same shape in Firestore (users/{uid}/exercises, workouts, sessions, settings),
 // so only this file changes when we switch.
 import { GUIDES } from "./guides.js";
-import { SEED_VERSION, PROGRAM_VERSION, DB_SCALE, seedExercises, extraExercises, skatingWorkouts, skatingShort, recoveryWorkouts, seedWorkouts, seedSettings } from "./seed.js";
+import { SEED_VERSION, PROGRAM_VERSION, DB_SCALE, seedExercises, extraExercises, skatingWorkouts, skatingShort, recoveryWorkouts, homeWorkouts, seedWorkouts, seedSettings } from "./seed.js";
 
 const KEY = "gymlog.v1";
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -207,6 +207,17 @@ function migrate(db) {
     for (const p of Object.values(db.programs || {})) for (const w of Object.values(p.workouts)) { (w.items || []).forEach(dbl); (w.short || []).forEach(dbl); }
     for (const x of Object.values(db.sessions || {})) if (!x.finishedAt) (x.extra || []).forEach(dbl);
     db.progRev = Math.max(db.progRev || 0, 11);
+  }
+  if ((db.progRev || 0) < 12) {
+    // 12 (2026-11-30): Bird Dog in SK4 S2 after the Copenhagen plank; new program HM2 "Home mobility" (two workouts, own between-exercise rest 10 s); RC4 between-exercise rest 30 s
+    const sk = db.programs.sk4;
+    if (sk && sk.workouts.B) {
+      const add = (list, sets) => { if (!list || list.some((i) => i.ex === "bird_dog")) return; const k = list.findIndex((i) => i.ex === "copenhagen_short"); list.splice(k < 0 ? 0 : k + 1, 0, { ex: "bird_dog", sets, min: 6, max: 6 }); };
+      add(sk.workouts.B.items, 2); add(sk.workouts.B.short, 1);
+    }
+    if (!db.programs.hm2) db.programs.hm2 = { name: "Home mobility", code: "HM2", restBetween: 10, workouts: clone(homeWorkouts) };
+    if (db.programs.rc4 && db.programs.rc4.restBetween == null) db.programs.rc4.restBetween = 30;
+    db.progRev = Math.max(db.progRev || 0, 12);
   }
   linkActive(db);
   return db;

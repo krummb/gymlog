@@ -805,5 +805,85 @@ export const GUIDES = {
    "Stop if the grip gives out or you drop fast. Keep the slow part slow."
   ],
   "mistakes": "dropping the last third; kicking or swinging; shrugging at the bottom; going for too many reps. Negatives cause a lot of soreness, so start with 1 set of 2-3. Stop at any pain in the fingers, wrist or elbow"
+ },
+ "cat_cow": {
+  "cue": "On hands and knees, slowly round your back up, then let it sag down, breathing with each move.",
+  "steps": [
+   "Hands under shoulders, knees under hips.",
+   "Breathe out and round your spine toward the ceiling, chin toward chest.",
+   "Breathe in and let your belly sink, chest forward, look slightly up.",
+   "Move slowly, about 3 s each way. Pain-free range only."
+  ],
+  "mistakes": "rushing; forcing the end range; locking the elbows hard"
+ },
+ "dead_bug": {
+  "cue": "On your back, low back gently flat on the floor. Lower one arm and the opposite leg slowly, then return. (Per side.)",
+  "steps": [
+   "Lie on your back, arms straight up, hips and knees bent 90 degrees, shins parallel to the floor.",
+   "Press your low back lightly into the mat by bracing your abs, as if zipping up tight jeans.",
+   "Lower your right arm overhead and your left leg toward the floor, only as far as your back stays flat.",
+   "Return, switch sides. One rep is one side."
+  ],
+  "mistakes": "back arching off the floor; moving fast; holding the breath. If the back arches, shorten the range or keep the arms up and move only the legs"
+ },
+ "glute_bridge_hold": {
+  "cue": "Lift your hips, squeeze your glutes, ribs down, hold, breathe.",
+  "steps": [
+   "Lie on your back, knees bent, feet flat hip-width, heels about 30 cm from your hips.",
+   "Push through your heels, lift your hips until knees, hips and shoulders form a straight line.",
+   "Squeeze your glutes, keep your ribs down so the low back isn't arching.",
+   "Hold 20 s, breathing normally, then lower slowly."
+  ],
+  "mistakes": "arching the lower back instead of squeezing the glutes; pushing the knees out wide or letting them fall in; feeling it mainly in the hamstrings (move the feet slightly closer)"
+ },
+ "figure4_stretch": {
+  "cue": "On your back, ankle on opposite knee, pull the thigh toward you until you feel the upper buttock stretch. (Per side.)",
+  "steps": [
+   "Lie on your back, knees bent, feet flat.",
+   "Cross your right ankle over your left thigh, just above the knee, right knee pointing out.",
+   "Lift your left foot off the floor and hold behind your left thigh, pulling gently toward your chest.",
+   "Feel the stretch in the right buttock and outer hip. Hold 30 s, breathing out slowly, then switch sides."
+  ],
+  "mistakes": "pulling so hard that the knee hurts (if the knee is uncomfortable, keep your foot on the floor instead of lifting it); lifting the head and tensing the neck; holding the breath"
+ },
+ "supine_hamstring": {
+  "cue": "On your back, a towel or belt around your foot, raise the leg until you feel a pull behind the thigh. (Per side.)",
+  "steps": [
+   "Lie on your back, both legs straight. Loop a towel or belt around the ball of your right foot.",
+   "Raise the right leg toward the ceiling, keeping the knee as straight as is comfortable. A slight bend is fine.",
+   "Keep the other leg and your low back relaxed on the mat. If the other leg lifts, bend it with the foot on the floor.",
+   "Hold 30 s, breathing out slowly. Switch sides."
+  ],
+  "mistakes": "yanking the strap; forcing the knee fully straight, so the pull moves to the back of the knee; lifting your hips; a sharp or tingling feeling down the leg means stop and ease off"
+ },
+ "calf_stretch": {
+  "cue": "Hands on a wall, one foot back with the heel down, lean forward until you feel the calf stretch. (Per side.)",
+  "steps": [
+   "Stand facing a wall, hands on it. Step your right foot back about a stride.",
+   "Keep your right heel down and toes pointing forward, knee straight.",
+   "Lean your hips toward the wall until you feel the calf stretch. Hold 30 s.",
+   "For the lower calf and Achilles, bend the back knee slightly and hold another 30 s if you like. Switch sides."
+  ],
+  "mistakes": "heel lifting; toes turned out; bouncing"
+ },
+ "childs_pose": {
+  "cue": "Sit back on your heels, arms stretched forward, forehead down, breathe slowly.",
+  "steps": [
+   "From hands and knees, push your hips back toward your heels.",
+   "Reach your arms forward on the mat, forehead down.",
+   "Knees can be wide if that is more comfortable.",
+   "Breathe into your lower back and sides for 45 s."
+  ],
+  "mistakes": "forcing the hips down if they don't reach (place a cushion under them); pain in the knees, in which case place a rolled towel behind them or skip it"
+ },
+ "bird_dog": {
+  "cue": "On hands and knees, reach one arm forward and the opposite leg back, hold still, return slowly. Back stays flat like a table. (Per side.)",
+  "steps": [
+   "Start on hands and knees, hands under shoulders, knees under hips. Brace your abs gently and keep your neck long.",
+   "Slide one leg straight back and reach the opposite arm forward at the same time, until both are level with your back.",
+   "Hold for 3 s without rotating the hips or arching the lower back. Imagine a glass of water on your back.",
+   "Return slowly, then switch sides. If it's easy, pause 5 s or draw the elbow and knee together under you between reps."
+  ],
+  "mistakes": "arching the lower back; hips rotating open; lifting the leg higher than the back; rushing. Stop at any sharp pain"
  }
 };

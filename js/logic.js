@@ -50,17 +50,20 @@ export function finishedSessions(db, all = false) {
 }
 
 // Next workout in A→B→C→D rotation after the last finished one
+// A program may have fewer than four workouts (HM2 has A and B)
+export const lettersOf = (db) => LETTERS.filter((l) => db.workouts && db.workouts[l]);
+export const restBetween = (db) => { const p = db.programs && db.programs[db.activeProgram]; return p && p.restBetween != null ? p.restBetween : db.settings.restSec; };
 export function nextLetter(db) {
-  const done = finishedSessions(db);
-  if (!done.length) return "A";
-  const i = LETTERS.indexOf(done[done.length - 1].workout);
-  return LETTERS[(i + 1) % 4];
+  const ls = lettersOf(db), done = finishedSessions(db);
+  if (!done.length) return ls[0] || "A";
+  const i = ls.indexOf(done[done.length - 1].workout);
+  return ls[(i + 1) % ls.length] || ls[0] || "A";
 }
 
 // Which letters are done in the current round: a round ends when all four are done, then all start unmarked again
 export function cycleDone(db) {
   let out = new Set();
-  for (const s of finishedSessions(db)) { out.add(s.workout); if (out.size === LETTERS.length) out = new Set(); }
+  for (const s of finishedSessions(db)) { out.add(s.workout); if (out.size >= lettersOf(db).length) out = new Set(); }
   return out;
 }
 
