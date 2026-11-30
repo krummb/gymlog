@@ -62,7 +62,9 @@ function draftFor(item) {
   const s = session();
   const st = L.itemState(s, item);
   const t = L.target(db, item);
-  const prev = st.sets[st.sets.length - 1];
+  const ex = db.exercises[item.ex], n = st.sets.length;
+  // left/right: the right side starts from what you just logged for the left; the left side from the same side of the last set
+  const prev = L.grp(ex) > 1 && ex.type !== "timed" && n % 2 === 0 ? st.sets[n - 2] : st.sets[n - 1];
   ui.draft = { ex: item.ex, kg: prev ? prev.kg : t.kg, reps: prev ? prev.reps : t.reps };
   return ui.draft;
 }
@@ -224,7 +226,9 @@ function logSet(item, kg, reps) {
   const ex = db.exercises[item.ex];
   const p = plan(item);
   const e = L.entryFor(s, item.ex);
-  e.sets.push({ kg: ex.type === "timed" && (!ex.fixed || ex.noKg) ? null : (kg || 0), reps });
+  const entry = { kg: ex.type === "timed" && (!ex.fixed || ex.noKg) ? null : (kg || 0), reps };
+  if (L.splitSides(ex)) entry.side = e.sets.length % 2 === 0 ? "L" : "R";
+  e.sets.push(entry);
   const done = e.sets.length >= item.sets;
   if (done) e.status = "done";
   persist();
@@ -254,6 +258,9 @@ const baseId = (id) => String(id).split("#")[0]; // "cardio_z2#2" = a second rou
 const CARDIO = ["cardio_z2", "cardio_4x4", "backpack_walk"];
 const isMachine = (id) => baseId(id) === "cardio_z2" || baseId(id) === "cardio_4x4";
 const MFIELDS = [["dist", "Distance", "km"], ["kcal", "Calories", "kcal"], ["hr", "Avg heart rate", "bpm"], ["watts", "Avg watts", "W"], ["pace", "Avg pace", "/500 m"], ["rate", "Avg rate", "spm/rpm"], ["level", "Level / damper", ""]];
+const AUTO_END = ["single_leg_balance", "copenhagen_short", "copenhagen_long", "side_plank", "hip_flexor_stretch", "neck_iso", "plank", "skating_crouch_hold", "cardio_4x4"];
+// timed holds that end by themselves at the goal (exercise.autoEnd overrides; dead hang, Z2 and the walk count up until Stop)
+const isAuto = (id) => { const e = db.exercises[id]; return !!e && e.type === "timed" && (e.autoEnd != null ? e.autoEnd : AUTO_END.includes(baseId(id))); };
 const isInterval = (id) => baseId(id) === "cardio_4x4"; // hard reps end by themselves; each rep gets its own machine-screen boxes
 const IFIELDS = [["dist", "Distance", "m"], ["pace", "Pace", "/500 m"], ["kcal", "Calories", "kcal"], ["rate", "Rate", "spm"]];
 function intervalBox(id, i, title) {
@@ -325,7 +332,7 @@ function detail() {
       : t.first ? `First time: start at ${t.reps} s` : `Today: ${L.setsOf(ex, item)} × ${t.reps} s ↑`)
     : t.first
       ? (ex.type === "bodyweight" ? `First time: ${item.min === item.max ? item.min : item.min + "–" + item.max} ${ex.repUnit || "reps"} per set, ${prog().light ? "easy, 3–4 reps in reserve" : "stop about 1 rep before failure"}` : `First time: pick a weight that leaves 3–4 reps in reserve`)
-      : `Today: ${t.kg ? L.fmtKg(t.kg) + " " + L.unitOf(ex) + hand : "BW"} · ${item.sets} × ${L.rangeText(ex, item)}${t.up ? " ↑" : ""}`;
+      : `Today: ${t.kg ? L.fmtKg(t.kg) + " " + L.unitOf(ex) + hand : "BW"} · ${L.setsOf(ex, item)} × ${L.rangeText(ex, item)}${t.up ? " ↑" : ""}`;
 
   const logged = st.sets.map((x, i) => `<div class="logged">[x] Set ${L.setNoOf(ex, i + 1)}${L.grp(ex) > 1 ? " · " + sideOf(ex, i + 1).toLowerCase() : ""} · ${timed ? dur(x.reps) + (x.kg ? " +" + L.fmtKg(x.kg) + " " + L.unitOf(ex) : "") : (x.kg ? L.fmtKg(x.kg) + " " + L.unitOf(ex) : "BW") + " × " + x.reps + (ex.repUnit ? " " + ex.repUnit : "")}</div>`).join("");
 
@@ -363,7 +370,7 @@ function detail() {
           </div>
           <div class="logrow">${timed
             ? `<button class="btn primary log" data-act="liveopen">${liveLabel(ex, item, setNo)}</button><button class="btn undo" data-act="log">${L.grp(ex) > 1 ? (setNo % L.grp(ex) === 0 ? "Log set" : "Log " + esc(sideOf(ex, setNo).split(" ")[0].toLowerCase())) : "Log"}</button>`
-            : `<button class="btn primary log" data-act="log">Log set ${setNo} <span class="of">(of ${item.sets})</span> · ${planText(pl)}</button>`}
+            : `<button class="btn primary log" data-act="log">${L.grp(ex) > 1 ? `Log ${setNo % 2 ? "left" : "right"} · set ${L.setNoOf(ex, setNo)}` : `Log set ${setNo}`} <span class="of">(of ${L.setsOf(ex, item)})</span> · ${planText(pl)}</button>`}
           ${st.sets.length ? `<button class="btn undo" data-act="undo">Undo</button>` : ""}</div>`}
       </div>
     </div>`;
@@ -460,7 +467,7 @@ function progCode(name) {
 }
 // Seconds as "45 s", or "4:00" from 2 minutes up
 const dur = (s) => (s >= 120 ? fmtClock(s) : `${s} s`);
-const sideOf = (ex, n) => (!ex || ex.type !== "timed" ? "" : ex.per === "direction" ? ["Front", "Back", "Left side", "Right side"][(n - 1) % 4]
+const sideOf = (ex, n) => (!ex ? "" : ex.type !== "timed" ? (L.grp(ex) > 1 ? `${n % 2 ? "Left" : "Right"} ${ex.per}` : "") : ex.per === "direction" ? ["Front", "Back", "Left side", "Right side"][(n - 1) % 4]
   : ex.per === "leg" || ex.per === "side" ? `${n % 2 ? "Left" : "Right"} ${ex.per}` : "");
 const catOf = (id) => { const c = (db.exercises[id] && db.exercises[id].cat) || CATS[baseId(id)]; return CAT_ORDER.includes(c) ? c : "Other"; };
 function progTags(id) {
@@ -593,7 +600,7 @@ function liveTick() {
     if (el) el.textContent = fmtClock(left);
   } else if (lv.phase === "hold") {
     const e = Math.floor((now - lv.t) / 1000), left = lv.goal - e;
-    if (left <= 0 && isInterval(lv.ex)) { liveStop(true); return; }
+    if (left <= 0 && isAuto(lv.ex)) { liveStop(true); return; }
     if (left <= 0 && !lv.goalHit) { lv.goalHit = true; beep(1046, 0.15); setTimeout(() => beep(1046, 0.15), 220); render(); return; }
     else if (left > 0 && left <= 3 && lastBeep !== left) { lastBeep = left; beep(660, 0.08); }
     hv = left > 0 && left <= 3;
@@ -601,6 +608,13 @@ function liveTick() {
   }
   if (ov) ov.classList.toggle("hiviz", hv);
   liveT = setTimeout(liveTick, 200);
+}
+// Switch left/right logging for an exercise; programs count entries, so planned sets are doubled or halved
+function setSides(id, on) {
+  const fix = (it) => { if (it.ex === id) it.sets = on ? it.sets * 2 : Math.max(1, Math.ceil(it.sets / 2)); };
+  for (const p of Object.values(db.programs || {})) for (const w of Object.values(p.workouts)) { (w.items || []).forEach(fix); (w.short || []).forEach(fix); }
+  for (const x of Object.values(db.sessions)) if (!x.finishedAt) (x.extra || []).forEach(fix);
+  db.exercises[id].sides = on;
 }
 function liveStop(auto) {
   const lv = ui.live, item = items().find((i) => i.ex === lv.ex);
@@ -642,8 +656,8 @@ function liveView() {
       <button class="btn primary lbtn" data-act="livestart">▶ Start</button>`;
   else if (lv.phase === "prep") main = `${side}<div class="lphase prep">Get ready</div><div class="lbig prep" id="livebig"></div>
       <div class="lsub">then ${(ex.live || "hold").toLowerCase()} ${dur(lv.goal)}${kgTxt}</div><button class="btn lbtn" data-act="liveskiprest">Start now</button>${isInterval(lv.ex) && sets.length ? intervalBox(lv.ex, sets.length - 1, "Last interval") : ""}`;
-  else if (lv.phase === "hold") main = `${side}<div class="lphase ${lv.goalHit && !isInterval(lv.ex) ? "over" : "hold"}">${lv.goalHit && !isInterval(lv.ex) ? "Goal reached · keep going" : ex.live || "Hold"}</div><div class="lbig ${lv.goalHit ? "over" : "hold"}" id="livebig"></div>
-      <div class="lsub">goal ${dur(lv.goal)}${kgTxt}</div><button class="btn primary lbtn stop" data-act="livestop">${isInterval(lv.ex) ? "■ Stop early · log" : "■ Stop · log"} ${isInterval(lv.ex) ? "" : L.grp(ex) > 1 && curN % L.grp(ex) !== 0 ? esc(sideOf(ex, curN).split(" ")[0].toLowerCase()) + " side" : "set"}</button>`;
+  else if (lv.phase === "hold") main = `${side}<div class="lphase ${lv.goalHit && !isAuto(lv.ex) ? "over" : "hold"}">${lv.goalHit && !isAuto(lv.ex) ? "Goal reached · keep going" : ex.live || "Hold"}</div><div class="lbig ${lv.goalHit ? "over" : "hold"}" id="livebig"></div>
+      <div class="lsub">goal ${dur(lv.goal)}${kgTxt}</div><button class="btn primary lbtn stop" data-act="livestop">${isAuto(lv.ex) ? "■ Stop early · log" : "■ Stop · log"} ${L.grp(ex) === 2 ? esc(sideOf(ex, curN).split(" ")[0].toLowerCase()) + " side" : L.grp(ex) > 1 && curN % L.grp(ex) !== 0 ? esc(sideOf(ex, curN).split(" ")[0].toLowerCase()) + " side" : isAuto(lv.ex) ? "" : "set"}</button>`;
   else if (lv.phase === "rest") main = `${sideTxt ? `<div class="lside next">Next: ${esc(sideTxt.toLowerCase())}</div>` : ""}<div class="lphase rest">${ex.liveRest || "Rest"} · ${ex.live ? "interval" : "set"} ${setNo} of ${of} next</div><div class="lbig rest" id="livebig"></div>
       <div class="lsub">Last ${ex.live ? "interval" : "set"}: ${dur(lv.held)}${kgTxt}</div><button class="btn lbtn" data-act="liveskiprest">Start next set now</button><button class="btn lbtn" data-act="liveend">End ${esc(ex.name)} here</button>${isInterval(lv.ex) ? intervalBox(lv.ex, sets.length - 1, "Last interval") : ""}`;
   else main = `<div class="lphase over">All ${of} sets done</div><div class="lsub">${sets.map((x) => dur(x.reps)).join(" · ")}${kgTxt}</div>
@@ -843,6 +857,8 @@ const act = {
         <label class="lbl" for="sc_vals">Weight scale (kg, optional)</label>
         <textarea id="sc_vals" rows="3" placeholder="Weights the machine can select, lowest first, separated by spaces. Empty = fixed step.">${esc(e.scale ? e.scale.values.join("  ") : "")}</textarea>
       </div>
+      ${!isNew && timed ? `<label class="chk"><input type="checkbox" id="ex_auto" ${isAuto(id) ? "checked" : ""}> Ends by itself at the goal (no Stop tap)</label>` : ""}
+      ${!isNew && (e.per === "leg" || e.per === "side") && !timed && !e.alias ? `<label class="chk"><input type="checkbox" id="ex_sides" ${L.splitSides(e) ? "checked" : ""}> Log left and right separately</label>` : ""}
       <div class="frow"><label for="ex_cat">Category</label><select id="ex_cat">${CAT_ORDER.map((c) => `<option ${c === cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
       <div class="frow"><label for="ex_cue">Form cue</label><input id="ex_cue" type="text" value="${esc(e.cue)}" placeholder="one line, optional"></div>
       ${isNew ? `<div class="frow"><label for="ex_range" id="ex_range_lbl">Reps</label><input id="ex_range" type="text" value="8-12" placeholder="8-12"></div>
@@ -887,6 +903,8 @@ const act = {
       const before = e.last ? (e.type === "timed" ? e.last.top : e.last.kg) : null;
       if (cur !== before) L.setCurrent(e, cur);
     }
+    if (!isNew && $("#ex_auto")) e.autoEnd = $("#ex_auto").checked;
+    if (!isNew && $("#ex_sides") && $("#ex_sides").checked !== L.splitSides(e)) setSides(id, $("#ex_sides").checked);
     if (isNew) {
       const rng = $("#ex_range").value.match(/(\d+)\s*[-–]?\s*(\d+)?/);
       const min = rng ? +rng[1] : (type === "timed" ? 20 : 8), max = rng && rng[2] ? +rng[2] : (type === "timed" ? min : Math.max(min, 12));
@@ -1054,7 +1072,7 @@ const act = {
     const g = L.grp(db.exercises[it.ex]);
     it.sets = Math.min(5 * g, Math.max(g, it.sets + +el.dataset.d * g)); persist();
   },
-  allsets: (_, el) => { db.workouts[el.dataset.l].items.forEach((it) => (it.sets = Math.max(it.sets, 3))); persist(); },
+  allsets: (_, el) => { db.workouts[el.dataset.l].items.forEach((it) => (it.sets = Math.max(it.sets, 3 * L.grp(db.exercises[it.ex])))); persist(); },
   pstep: (_, el) => {
     const ex = db.exercises[el.dataset.ex];
     const v = prompt(`Step size for ${ex.name} (${ex.type === "timed" ? "seconds" : "kg"})`, ex.step);

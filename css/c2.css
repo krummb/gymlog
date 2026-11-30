@@ -307,3 +307,6 @@ footer .drives .drive { height:44px; position:relative; display:flex; align-item
 .mdet > summary::before { content:"▸ "; color:var(--amber); }
 .mdet[open] > summary::before { content:"▾ "; }
 .mdet[open] { display:flex; flex-direction:column; gap:4px; }
+
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.chk input{width:20px;height:20px}

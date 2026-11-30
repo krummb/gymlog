@@ -23,7 +23,9 @@ const PER = { hand: "per hand", side: "per side", leg: "per leg", direction: "pe
 // Weight per hand: dumbbell in each hand (per "hand", or handKg on per-leg exercises like split squats)
 // Timed per-leg/per-side holds log one entry per side; a "set" for the person is left + right together
 // (per direction: all four). grp = entries per set.
-export const grp = (ex) => !ex || ex.type !== "timed" ? 1 : ex.per === "direction" ? 4 : ex.per === "leg" || ex.per === "side" ? 2 : 1;
+// Weight/bodyweight exercises per leg/side log left and right separately (ex.sides === false turns it off); entries carry side "L"/"R"
+export const splitSides = (ex) => !!ex && ex.type !== "timed" && !ex.alias && (ex.per === "leg" || ex.per === "side") && ex.sides !== false;
+export const grp = (ex) => !ex ? 1 : ex.type !== "timed" ? (splitSides(ex) ? 2 : 1) : ex.per === "direction" ? 4 : ex.per === "leg" || ex.per === "side" ? 2 : 1;
 export const setNoOf = (ex, n) => Math.ceil(n / grp(ex));
 export const setsOf = (ex, item) => Math.ceil(item.sets / grp(ex));
 export const perHand = (ex) => ex.per === "hand" || !!ex.handKg;
@@ -83,8 +85,10 @@ export function target(db, item) {
   }
   t.kg = last.kg;
   // Only step up when every set used the same weight (a ramp like 55 then 64 repeats the heavier weight first)
-  const sameKg = last.sets.every((s) => (s.kg || 0) === (last.sets[0].kg || 0));
-  const allTop = sameKg && last.sets.length >= item.sets && last.sets.every((s) => s.reps >= item.max);
+  // (left and right may use different weights: compare within each side)
+  const sameKg = ["L", "R", undefined].every((sd) => { const a = last.sets.filter((s) => s.side === sd); return a.every((s) => (s.kg || 0) === (a[0].kg || 0)); });
+  const have = last.sets.reduce((n, x) => n + (grp(ex) > 1 && !x.side ? grp(ex) : 1), 0); // an old unsplit entry covers both sides
+  const allTop = sameKg && have >= item.sets && last.sets.every((s) => s.reps >= item.max);
   if (allTop) {
     if (ex.type === "timed") t.reps = last.top + ex.step;
     else if (ex.type === "weight" || (last.kg || 0) > 0) { t.kg = stepWeight(ex, last.kg || 0, 1); t.up = true; t.reps = item.min; }
@@ -99,7 +103,7 @@ export function targetText(db, item) {
   const ex = db.exercises[item.ex];
   const t = target(db, item);
   if (ex.type === "timed") return `${setsOf(ex, item)} × ${t.reps >= 120 ? Math.floor(t.reps / 60) + ":" + String(t.reps % 60).padStart(2, "0") : t.reps + " s"}${ex.fixed && t.kg ? " +" + fmtKg(t.kg) + "kg" : ""}`;
-  const range = `${item.sets} × ${rangeText(ex, item, true)}`;
+  const range = `${setsOf(ex, item)} × ${rangeText(ex, item, true)}`;
   if (t.first) return ex.type === "weight" ? `new · ${range}` : `BW · ${range}`;
   if (t.kg == null || t.kg === 0) return `BW · ${range}`;
   return `${fmtKg(t.kg)} ${unitOf(ex)} · ${range}`;
@@ -116,6 +120,13 @@ export function setsSummary(ex, sets, withUnit = true) {
     return w ? `${t} +${fmtKg(w)}${u}` : t;
   }
   const ru = ex.repUnit ? " " + ex.repUnit : "";
+  if (grp(ex) > 1 && sets.some((x) => x.side)) { // left/right pairs: "12 kg × 10/9, 10/10" or "12×10 L / 10×9 R"
+    const ch = [];
+    for (let i = 0; i < sets.length; i++) { const a = sets[i], b = a.side === "L" && sets[i + 1] && sets[i + 1].side === "R" ? sets[++i] : null; ch.push(b ? [a, b] : [a]); }
+    const k0 = sets[0].kg || 0;
+    if (sets.every((x) => (x.kg || 0) === k0)) return `${k0 ? fmtKg(k0) + u : "BW"} × ${ch.map((c) => c.map((x) => x.reps).join("/")).join(", ")}${ru}`;
+    return ch.map((c) => c.map((x) => `${fmtKg(x.kg || 0)}×${x.reps}`).join("/")).join(" · ") + ru + u;
+  }
   const kgs = sets.map((x) => x.kg || 0);
   if (kgs.every((k) => k === kgs[0])) return `${kgs[0] ? fmtKg(kgs[0]) + u : "BW"} × ${sets.map((x) => x.reps).join(", ")}${ru}`;
   return sets.map((x) => `${fmtKg(x.kg || 0)}×${x.reps}`).join(" · ") + ru + u;

@@ -17,7 +17,7 @@ export const seedExercises = {
   db_bench:         { name: "DB Bench Press", type: "weight", scale: DB_SCALE, rest: 105, step: 1, per: "hand", start: 10, cue: "Shoulder blades pinched, feet planted. Lower to mid-chest under control, press up without flaring your elbows." },
   seated_row:       { name: "Seated Cable Row", type: "weight", rest: 105, step: 2.5, cue: "Sit tall, pull towards lower ribs. No leaning or jerking." },
   db_shoulder_press:{ name: "DB Shoulder Press", type: "weight", scale: DB_SCALE, rest: 105, step: 1, per: "hand", start: 8, cue: "Dumbbells at shoulder height, ribs down. Press up without arching your lower back." },
-  cable_lateral:    { name: "Cable Lateral Raise", type: "weight", rest: 75, step: 1, per: "side", start: 4, cue: "Elbow leads, slight bend. Raise to shoulder height, lower slowly. If reps collapse, go lighter." },
+  cable_lateral:    { name: "Cable Lateral Raise", type: "weight", rest: 75, step: 1, per: "side", sides: false, start: 4, cue: "Elbow leads, slight bend. Raise to shoulder height, lower slowly. If reps collapse, go lighter." },
   triceps_pushdown: { name: "Cable Triceps Pushdown", type: "weight", rest: 75, step: 2.5, cue: "Elbows pinned to your sides. Push down to straight arms, return slowly." },
   face_pull:        { name: "Cable Face Pull", type: "weight", rest: 75, step: 2.5, start: 9, cue: "Rope to forehead height, elbows high, squeeze your shoulder blades together. Return slowly." },
   // Low A – Quads

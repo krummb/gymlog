@@ -199,6 +199,15 @@ function migrate(db) {
     }
   }
   if (db.programs && db.programs.sk4) db.progRev = Math.max(db.progRev || 0, 10);
+  if ((db.progRev || 0) < 11) {
+    // 11 (2026-11-30): weight/bodyweight exercises per leg/side log left + right separately. Programs count entries, so planned sets double.
+    // Not for: Cable Lateral Raise (superset), the three mobility drills and the three bodyweight strength moves.
+    for (const id of ["cable_lateral", "band_ext_rotation", "thoracic_rotation", "ankle_mobility", "skater_bound", "slider_lateral_push", "lateral_step_up"]) if (db.exercises[id]) db.exercises[id].sides = false;
+    const dbl = (it) => { const e = db.exercises[it.ex]; if (e && e.type !== "timed" && !e.alias && (e.per === "leg" || e.per === "side") && e.sides !== false) it.sets *= 2; };
+    for (const p of Object.values(db.programs || {})) for (const w of Object.values(p.workouts)) { (w.items || []).forEach(dbl); (w.short || []).forEach(dbl); }
+    for (const x of Object.values(db.sessions || {})) if (!x.finishedAt) (x.extra || []).forEach(dbl);
+    db.progRev = Math.max(db.progRev || 0, 11);
+  }
   linkActive(db);
   return db;
 }

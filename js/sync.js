@@ -24,6 +24,8 @@ function setsText(ex, sets) {
     const sides = ex.per === "direction" ? ["front", "back", "left", "right"] : ex.per === "leg" || ex.per === "side" ? ["L", "R"] : null;
     return sets.map((s, i) => (sides ? sides[i % sides.length] + " " : "") + (s.kg ? `${s.reps} s (+${s.kg} kg)` : `${s.reps} s`)).join(", ");
   }
+  if (sets.some((s) => s.side)) // left/right logged separately
+    return sets.map((s) => `${s.side ? s.side + " " : ""}${s.kg ? s.kg + " kg" : "BW"} × ${s.reps}${unit && unit !== "s" ? " " + unit : ""}`).join(", ");
   const groups = [];
   for (const s of sets) {
     const g = groups[groups.length - 1];
@@ -33,7 +35,7 @@ function setsText(ex, sets) {
 }
 
 export function buildLog(db) {
-  const L = [`# GymLog results`, ``, `Generated ${new Date().toISOString()} · kg · weights for dumbbells are per hand · reps listed per set in order · timed per-leg/side holds listed L, R in order`, ``];
+  const L = [`# GymLog results`, ``, `Generated ${new Date().toISOString()} · kg · weights for dumbbells are per hand · reps listed per set in order · per-leg/side exercises listed L, R in order (L/R labels where logged separately)`, ``];
   L.push(`## Current exercise weights`, ``);
   for (const e of Object.values(db.exercises)) {
     if (!e.last || e.alias) continue;
