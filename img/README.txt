@@ -7,3 +7,5 @@ Current set: all 46 exercises (24 program + 22 extras), square crops (about 500 
 No picture yet (0.11.0): prone_leg_curl, db_hip_thrust, glute_press.
 
 Animated (0.12.0): db_bulgarian-1.webp and cable_crunch-1.webp are animated WebP loops converted from the user's GIFs (500 px, alpha kept). Animated WebP is the format for loops (smaller than GIF, full transparency).
+
+0.23.1 (2026-11-30): pictures for the Home mobility stretches, collected by the user from the web (opaque backgrounds kept, padded to 500 px squares): cat_cow-1/2, glute_bridge_hold-1/2, hip_flexor_stretch-1/2, calf_stretch-1/2, figure4_stretch-1 (drawing) and -2 (animated WebP loop from the user's GIF), childs_pose-1, supine_hamstring-1, thoracic_rotation-1. No picture yet: dead_bug (the supplied image carried a stock-photo watermark), bird_dog.
