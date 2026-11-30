@@ -138,13 +138,15 @@ function drivesBar() {
   return `<div class="drives">${drives}</div>`;
 }
 
+const noWarm = () => !!(db.programs[db.activeProgram] && db.programs[db.activeProgram].noWarmup);
 function today() {
   const s = session();
   const w = workout(), its = items();
   if (!ui.active || (ui.active !== WARM && !its.some((i) => i.ex === ui.active))) {
     const fresh = !s || !!s.warmStart || (!s.warmup && !Object.keys(s.entries).length);
-    setActive(fresh ? WARM : firstOpenItem()?.ex || null);
+    setActive(fresh && !noWarm() ? WARM : firstOpenItem()?.ex || null);
   }
+  if (noWarm() && ui.active === WARM) setActive(firstOpenItem()?.ex || null);
   const doneCount = its.filter((it) => ["done", "skipped"].includes(L.itemState(s, it).status)).length;
 
   const warm = s?.warmup;
@@ -155,7 +157,7 @@ function today() {
   const wInfo = warm ? wm + (wAt && s.warmSec ? `${wAt} · ${wMin}` : wMin) : warming ? wm + `${wAt} · running` : s?.warmEx || "bike / row";
   const wActive = ui.active === WARM;
   const wIc = wActive ? I.cur : warm ? I.check : I.page("var(--ic-page)");
-  const rows = [`<button class="row ${warm ? "done" : "todo"} ${wActive ? "active" : ""}" data-act="warmup">
+  const rows = noWarm() ? [] : [`<button class="row ${warm ? "done" : "todo"} ${wActive ? "active" : ""}" data-act="warmup">
       <span class="ic">${wIc}</span><span>Warm-up 5–10 min</span><span>${wInfo}</span><span>${warm ? "1/1" : "0/1"}</span></button>`];
   its.forEach((it, i) => {
     const ex = db.exercises[it.ex];
@@ -408,6 +410,7 @@ function programList() {
         <span class="pbtns">${on ? "" : `<button class="btn" data-act="progswitch" data-v="${id}">Switch to</button>`}<button class="btn" data-act="progmenu" data-v="${id}" aria-label="More for ${esc(p.name)}">…</button></span></div>`;
     }).join("")}
     <div class="frow"><label for="progrest">Rest between exercises, this program (s)</label><input id="progrest" type="number" inputmode="numeric" value="${L.restBetween(db)}" placeholder="${db.settings.restSec}"></div>
+    <label class="chk"><input type="checkbox" id="progwarm" ${noWarm() ? "" : "checked"}> Warm-up row in this program</label>
     <p class="small">Exercises, weights and history are shared by all programs. Each program keeps its own place in the rotation. Below: the workouts of the active program.</p>
   </div></div>`;
 }
@@ -716,7 +719,7 @@ const act = {
   },
   pick: (v) => { setActive(v); },
   nav: (v) => {
-    const order = [WARM, ...items().map((i) => i.ex)];
+    const order = [...(noWarm() ? [] : [WARM]), ...items().map((i) => i.ex)];
     const i = Math.max(0, order.indexOf(ui.active)) + (+v);
     setActive(order[Math.min(order.length - 1, Math.max(0, i))]);
   },
@@ -1157,6 +1160,7 @@ document.addEventListener("change", (e) => {
   if (t.id === "gnote") { db.settings.globalNote = t.value; persist(); }
   if (t.id === "syncrepo") { const v = t.value.trim().replace(/^https?:\/\/github.com\//, "").replace(/\.git$/, ""); Sync.setConfig({ repo: v, hash: {} }); }
   if (t.id === "synctoken" && t.value.trim()) { Sync.setConfig({ token: t.value.trim(), err: null, hash: {}, pending: true }); t.value = ""; Sync.flush(db, true); }
+  if (t.id === "progwarm") { const p = db.programs[db.activeProgram]; if (t.checked) delete p.noWarmup; else p.noWarmup = true; persist(); }
   if (t.id === "progrest") { const p = db.programs[db.activeProgram], n = parseInt(t.value, 10); if (n >= 0 && t.value !== "") p.restBetween = n; else delete p.restBetween; persist(); }
   if (t.id === "rest") { const n = parseInt(t.value, 10); if (n > 0) { db.settings.restSec = n; persist(); } }
   if (t.id === "importfile" && t.files[0]) {

@@ -219,6 +219,11 @@ function migrate(db) {
     if (db.programs.rc4 && db.programs.rc4.restBetween == null) db.programs.rc4.restBetween = 30;
     db.progRev = Math.max(db.progRev || 0, 12);
   }
+  if ((db.progRev || 0) < 13) {
+    // 13 (2026-11-30): no warm-up row in HM2 (stretching sessions)
+    if (db.programs.hm2) db.programs.hm2.noWarmup = true;
+    db.progRev = Math.max(db.progRev || 0, 13);
+  }
   linkActive(db);
   return db;
 }
