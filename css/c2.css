@@ -370,3 +370,9 @@ footer .drives .drive { height:44px; position:relative; display:flex; align-item
 #cdlg .cdbtns { display:flex; gap:8px; margin-top:2px; }
 #cdlg .cdbtns .btn { flex:1; height:44px; font-weight:bold; }
 #cdlg .btn.primary.danger { background:#8A2A2A; border-color:#B33; color:#fff; }
+
+/* 0.25.2 exercise list: the right column is as wide as its text, the name takes the rest and wraps to two lines before it is cut */
+.thead, .row { grid-template-columns:18px minmax(0,1fr) auto; }
+.row { padding-top:2px; padding-bottom:2px; }
+.row .nm .nt { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-height:1.2; }
+.row .nm .tag { align-self:center; }
