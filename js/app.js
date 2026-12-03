@@ -4,6 +4,7 @@ import { GUIDES } from "./guides.js";
 import * as Sync from "./sync.js";
 import { ALTS, CATS, CAT_ORDER, REST_TEXT } from "./alts.js";
 import { DB_SCALE } from "./seed.js";
+import { ask, cAlert, cConfirm, cPrompt } from "./dlg.js";
 
 let db = load();
 const MODES = ["auto", "light", "dark"];
@@ -76,8 +77,18 @@ function ensureSession() {
   const other = L.openSession(db);
   if (other) {
     const any = Object.values(other.entries).some((e) => e.sets.length);
-    if (any && !confirm(`Workout ${other.workout} is unfinished. Finish it and start ${ui.letter}?`)) return null;
-    if (any) L.finishSession(db, other); else delete db.sessions[other.id];
+    if (any) {
+      // asked in the C2 dialog; on "Finish it" the action that needed a session is run again
+      const again = ui.cur, letter = ui.letter;
+      cConfirm(`Workout ${other.workout} is unfinished. Finish it and start ${letter}?`, "Finish it", "Unfinished workout").then((ok) => {
+        if (!ok) return;
+        const o = L.openSession(db); if (o) { L.finishSession(db, o); persist(); }
+        if (again) again.fn(again.v, again.el);
+        render();
+      });
+      return null;
+    }
+    delete db.sessions[other.id];
   }
   s = L.newSession(db, ui.letter);
   if (ui.short && hasShort()) s.short = true;
@@ -455,9 +466,9 @@ function programs() {
         const ex = db.exercises[it.ex];
         const timed = ex.type === "timed";
         return `<div class="prow ${i % 2 ? "" : "alt"}"><span class="nmcell"><span class="nm">${esc(ex.name)}${it.ss ? '<i class="tag">SS</i>' : ""}${it.opt ? '<i class="tag">opt</i>' : ""}</span><button class="restbtn ${ex.rest ? "custom" : ""}" data-act="prest" data-ex="${it.ex}" aria-label="Rest time for ${esc(ex.name)}">rest ${fmtRest(L.restFor(db, ex))}</button></span>
-          <span class="mini"><button class="btn" data-act="psets" data-l="${l}" data-i="${i}" data-d="-1" aria-label="Fewer sets">−</button><b>${L.setsOf(ex, it)}</b><button class="btn" data-act="psets" data-l="${l}" data-i="${i}" data-d="1" aria-label="More sets">+</button></span>
-          <span><button class="btn stepbtn" data-act="prange" data-l="${l}" data-i="${i}" aria-label="Edit reps">${timed ? (it.min >= 120 ? fmtClock(it.min) : it.min + "s") + (ex.fixed ? "" : "+") : it.min === it.max ? it.min : it.min + "–" + it.max}</button></span>
-          <span>${ex.scale ? `<button class="btn stepbtn" data-act="exdlg" data-ex="${it.ex}">scale</button>` : `<button class="btn stepbtn" data-act="pstep" data-ex="${it.ex}">${timed && ex.step >= 120 ? fmtClock(ex.step) : L.fmtKg(ex.step) + (timed ? "s" : "")}</button>`}</span>
+          <span><button class="btn stepbtn" data-act="pedit" data-l="${l}" data-i="${i}" aria-label="Edit sets, reps and step">${L.setsOf(ex, it)}</button></span>
+          <span><button class="btn stepbtn" data-act="pedit" data-l="${l}" data-i="${i}" aria-label="Edit sets, reps and step">${timed ? (it.min >= 120 ? fmtClock(it.min) : it.min + "s") + (ex.fixed ? "" : "+") : it.min === it.max ? it.min : it.min + "–" + it.max}</button></span>
+          <span>${ex.scale ? `<button class="btn stepbtn" data-act="exdlg" data-ex="${it.ex}">scale</button>` : `<button class="btn stepbtn" data-act="pedit" data-l="${l}" data-i="${i}">${timed && ex.step >= 120 ? fmtClock(ex.step) : L.fmtKg(ex.step) + (timed ? "s" : "")}</button>`}</span>
           <span><button class="btn stepbtn xbtn" data-act="premove" data-l="${l}" data-i="${i}" aria-label="Remove ${esc(ex.name)} from workout ${l}">×</button></span></div>`;
       }).join("")}
       <div class="status"><button class="btn" data-act="padd" data-l="${l}">+ Add exercise</button> <button class="btn" data-act="reorder" data-l="${l}">Reorder</button></div>
@@ -914,20 +925,20 @@ const act = {
     const isNew = !id;
     const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return Number.isFinite(n) ? n : null; };
     const name = $("#ex_name").value.trim();
-    if (!name) { alert("Give the exercise a name."); return "norender"; }
+    if (!name) { cAlert("Give the exercise a name."); return "norender"; }
     const step = num($("#ex_step").value);
-    if (!(step > 0)) { alert("Step must be a number above 0."); return "norender"; }
+    if (!(step > 0)) { cAlert("Step must be a number above 0."); return "norender"; }
     const type = isNew ? $("#ex_type").value : db.exercises[id].type;
     let scale = null;
     const raw = ($("#sc_vals").value || "").trim();
     if (raw && type !== "timed") {
       const toks = raw.split(/[;\s]+|,\s+/).filter(Boolean);
-      if (toks.some((t) => !/^\d+([.,]\d+)?$/.test(t))) { alert("Weight scale: use numbers separated by spaces, e.g. 9 14 18 23"); return "norender"; }
+      if (toks.some((t) => !/^\d+([.,]\d+)?$/.test(t))) { cAlert("Weight scale: use numbers separated by spaces, e.g. 9 14 18 23"); return "norender"; }
       scale = { unit: "kg", values: [...new Set(toks.map((t) => parseFloat(t.replace(",", "."))))].sort((a, b) => a - b) };
     }
     const curRaw = $("#ex_cur").value.trim();
     const cur = curRaw === "" ? null : num(curRaw);
-    if (curRaw !== "" && cur === null) { alert("Current weight must be a number."); return "norender"; }
+    if (curRaw !== "" && cur === null) { cAlert("Current weight must be a number."); return "norender"; }
     let e, exId = id;
     if (isNew) {
       const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "exercise";
@@ -990,7 +1001,7 @@ const act = {
   beeps: (v) => { db.settings.beeps = v === "on"; persist(); },
   progswitch: (v) => {
     const open = L.openSession(db);
-    if (open && Object.values(open.entries).some((e) => e.sets.length)) { alert(`Workout ${open.workout} is still open. Finish it first, then switch.`); return "norender"; }
+    if (open && Object.values(open.entries).some((e) => e.sets.length)) { cAlert(`Workout ${open.workout} is still open. Finish it first, then switch.`); return "norender"; }
     if (open) delete db.sessions[open.id];
     db.activeProgram = v; db.workouts = db.programs[v].workouts;
     persist(); ui.letter = L.nextLetter(db); setActive(null); ui.restEnd = null;
@@ -1003,28 +1014,29 @@ const act = {
       ${on ? `<p class="small">The active program can't be deleted. Switch to another one first.</p>` : `<button class="btn wide" data-act="progdel" data-v="${v}">Delete program</button>`}
       <button class="btn wide" data-act="close">Cancel</button>` };
   },
-  progrename: (v) => {
+  progrename: async (v) => {
     const p = db.programs[v];
-    const name = prompt("Program name", p.name); if (name == null || !name.trim()) return "norender";
-    const code = prompt("Short code (2–4 letters, shown in the title)", p.code); 
-    p.name = name.trim(); if (code && code.trim()) p.code = code.trim().toUpperCase().slice(0, 4);
+    const r = await ask({ title: "Rename program", fields: [{ id: "name", label: "Name", value: p.name }, { id: "code", label: "Short code", value: p.code, unit: "2–4 letters" }],
+      validate: (x) => (x.name.trim() ? null : "Give the program a name.") });
+    if (!r) return "norender";
+    p.name = r.name.trim(); if (r.code.trim()) p.code = r.code.trim().toUpperCase().slice(0, 4);
     persist(); ui.dialog = null;
   },
-  progcopy: (v) => {
+  progcopy: async (v) => {
     const src = db.programs[v];
-    const name = prompt("Name of the new program", "Copy of " + src.name); if (name == null || !name.trim()) return "norender";
+    const name = await cPrompt("Copy as a new program", "", "Copy of " + src.name, { label: "Name", validate: (x) => (x.v.trim() ? null : "Give the program a name.") }); if (name == null || !name.trim()) return "norender";
     const id = "p" + Date.now().toString(36);
     db.programs[id] = { name: name.trim(), code: progCode(name), workouts: JSON.parse(JSON.stringify(src.workouts)) };
     persist(); ui.dialog = null; act.progswitch(id);
   },
-  progdel: (v) => {
+  progdel: async (v) => {
     const p = db.programs[v];
-    if (!confirm(`Delete ${p.name}? Its workout history stays in the log.`)) return "norender";
+    if (!(await cConfirm(`Delete ${p.name}? Its workout history stays in the log.`, "Delete", "Delete program", true))) return "norender";
     p.deleted = true; persist(); ui.dialog = null;
   },
   bwsave: () => {
     const v = parseFloat(String($("#bw").value).replace(",", "."));
-    if (!Number.isFinite(v) || v < 20 || v > 300) { alert("Enter a weight in kg, e.g. 63.4"); return "norender"; }
+    if (!Number.isFinite(v) || v < 20 || v > 300) { cAlert("Enter a weight in kg, e.g. 63.4"); return "norender"; }
     const d = new Date(); const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     db.bodyLog = (db.bodyLog || []).filter((b) => b.date !== date).concat({ date, kg: Math.round(v * 10) / 10 }).sort((a, b) => a.date.localeCompare(b.date));
     ui.bwopen = true; persist();
@@ -1040,10 +1052,11 @@ const act = {
     persist();
   },
   wtoggle: (_, el) => { const l = el.dataset.l; if (ui.progOpen.has(l)) ui.progOpen.delete(l); else ui.progOpen.add(l); },
-  wrename: (_, el) => {
+  wrename: async (_, el) => {
     const w = db.workouts[el.dataset.l];
-    const n = prompt(`Name of workout ${el.dataset.l} (e.g. "Up A - Push": the part before " - " is shown on the button)`, w.name);
+    const n = await cPrompt(`Workout ${el.dataset.l}`, 'Example: "Up A - Push". The part before " - " is shown on the button.', w.name, { label: "Name", validate: (x) => (x.v.trim() ? null : "Give the workout a name.") });
     if (n != null && n.trim()) { w.name = n.trim(); persist(); }
+    else return "norender";
   },
   cat: (v) => { if (ui.openCats.has(v)) ui.openCats.delete(v); else ui.openCats.add(v); },
   liveopen: () => {
@@ -1065,46 +1078,59 @@ const act = {
     if (s && s.entries[lv.ex] && s.entries[lv.ex].sets.length) { s.entries[lv.ex].status = "done"; persist(); }
     liveClose(); const n = firstOpenItem(); setActive(n ? n.ex : lv.ex);
   },
-  liveclose: () => {
-    const lv = ui.live;
-    if ((lv.phase === "prep" || lv.phase === "hold") && !confirm("Stop without logging this set?")) return "norender";
+  liveclose: async () => {
+    let lv = ui.live;
+    if ((lv.phase === "prep" || lv.phase === "hold") && !(await cConfirm("Stop without logging this set?", "Stop", "Live timer", true))) return "norender";
+    lv = ui.live; if (!lv) return;
     const done = lv.phase === "done";
     liveClose(); if (done) { const n = firstOpenItem(); setActive(n ? n.ex : lv.ex); if (n) startRest(L.restBetween(db)); }
   },
-  prest: (_, el) => {
+  prest: async (_, el) => {
     const ex = db.exercises[el.dataset.ex];
-    const v = prompt(`Rest after each set of ${ex.name}: seconds or m:ss (e.g. 90 or 2:30). Leave empty for the default ${fmtRest(db.settings.restSec)}.`, ex.rest ? fmtRest(ex.rest) : "");
-    if (v == null) return;
-    if (v.trim() === "") { delete ex.rest; persist(); return; }
-    const sec = parseRest(v);
-    if (sec) { ex.rest = sec; persist(); }
-    else alert("Use seconds (90) or minutes:seconds (1:30), between 10 s and 15 min.");
+    const r = await ask({ title: "Rest between sets", msg: `${esc(ex.name)}. Seconds or m:ss. Leave empty for the default ${fmtRest(db.settings.restSec)}.`,
+      fields: [{ id: "v", label: "Rest", value: ex.rest ? fmtRest(ex.rest) : "", unit: "90 or 2:30", inputmode: "text" }],
+      validate: (x) => (x.v.trim() === "" || parseRest(x.v) ? null : "Use seconds (90) or minutes:seconds (1:30), between 10 s and 15 min.") });
+    if (!r) return "norender";
+    if (r.v.trim() === "") delete ex.rest; else ex.rest = parseRest(r.v);
+    persist();
   },
-  prange: (_, el) => {
-    const it = db.workouts[el.dataset.l].items[+el.dataset.i], ex = db.exercises[it.ex];
-    if (ex.type === "timed") {
-      const v = prompt(ex.fixed ? `Time for ${ex.name}: seconds (90) or m:ss (10:00)` : `Starting time for ${ex.name}: seconds or m:ss. After that the target is your last best + ${ex.step} s.`, it.min >= 120 ? fmtClock(it.min) : it.min);
-      const n = v == null ? 0 : parseRest(v) || (/^\s*\d+\s*$/.test(v) ? parseInt(v, 10) : 0);
-      if (v != null && n > 0) { it.min = n; it.max = n; persist(); }
-      return;
-    }
-    const v = prompt(`Rep range for ${ex.name} (min-max)`, `${it.min}-${it.max}`);
-    const m = v && v.match(/^\s*(\d+)\s*(?:[-–]\s*(\d+))?\s*$/);
-    if (v != null && m && +m[1] > 0 && (m[2] == null || +m[2] >= +m[1])) { it.min = +m[1]; it.max = m[2] == null ? +m[1] : +m[2]; persist(); }
-    else if (v != null) alert("Use the form 8-10 (or a single number).");
+  pedit: async (_, el) => {
+    const it = db.workouts[el.dataset.l].items[+el.dataset.i], ex = db.exercises[it.ex], g = L.grp(ex), timed = ex.type === "timed";
+    const fields = [{ id: "sets", label: "Sets", value: L.setsOf(ex, it), stepper: true, min: 1, max: 8 }];
+    if (timed) fields.push({ id: "reps", label: ex.fixed ? "Time" : "Start", value: it.min >= 120 ? fmtClock(it.min) : it.min, unit: "s or m:ss", inputmode: "text" });
+    else fields.push({ id: "reps", label: "Reps", value: it.min, pair: { id: "reps2", value: it.max === it.min ? "" : it.max, label: "max" }, inputmode: "numeric" });
+    if (!ex.scale) fields.push({ id: "step", label: "Step", value: ex.step, unit: timed ? "s" : "kg", inputmode: "decimal" });
+    const num = (v) => /^\s*\d+\s*$/.test(v);
+    const r = await ask({ title: ex.name, fields, ok: "OK",
+      validate: (x) => {
+        if (!(parseInt(x.sets, 10) >= 1)) return "Sets: a number from 1.";
+        if (timed) { if (!(parseRest(x.reps) || (num(x.reps) && +x.reps > 0))) return "Time: seconds (90) or m:ss (2:00)."; }
+        else {
+          if (!num(x.reps) || +x.reps < 1) return "Reps: a number, e.g. 8 – 10.";
+          if (x.reps2.trim() !== "" && (!num(x.reps2) || +x.reps2 < +x.reps)) return "Max reps must be at least the min.";
+        }
+        if (!ex.scale && !(parseFloat(String(x.step).replace(",", ".")) > 0)) return "Step: a number above 0.";
+        return null;
+      } });
+    if (!r) return "norender";
+    it.sets = Math.min(8, Math.max(1, parseInt(r.sets, 10))) * g;
+    if (timed) { const n = parseRest(r.reps) || parseInt(r.reps, 10); it.min = n; it.max = n; }
+    else { it.min = +r.reps; it.max = r.reps2.trim() === "" ? +r.reps : +r.reps2; }
+    if (!ex.scale) ex.step = parseFloat(String(r.step).replace(",", "."));
+    persist();
   },
-  syncnow: () => { if (!Sync.configured()) { alert("Paste the token first."); return; } Sync.flush(db, true); Sync.fetchNext().then(() => render()); },
+  syncnow: () => { if (!Sync.configured()) { cAlert("Paste the token first.", "Sync"); return; } Sync.flush(db, true); Sync.fetchNext().then(() => render()); },
   syncrestore: async () => {
     try {
-      const remote = await Sync.fetchRemote(); if (!remote) { alert("The repo has no data yet."); return "norender"; }
+      const remote = await Sync.fetchRemote(); if (!remote) { cAlert("The repo has no data yet.", "Sync"); return "norender"; }
       const n = missingSessions(db, remote).length;
-      if (!confirm(`Add ${n} workout${n === 1 ? "" : "s"} from GitHub to this phone? Everything already on this phone is kept.`)) return "norender";
+      if (!(await cConfirm(`Add ${n} workout${n === 1 ? "" : "s"} from GitHub to this phone? Everything already on this phone is kept.`, "Add", "Restore from GitHub"))) return "norender";
       db = mergeData(remote, db); save(db); Sync.setConfig({ conflict: 0, err: null, hash: {} });
       pickLetter(); render(); Sync.flush(db, true);
-    } catch (e) { alert("Restore failed: " + (e.message || e)); }
+    } catch (e) { cAlert("Restore failed: " + (e.message || e), "Sync"); }
     return "norender";
   },
-  syncoff: () => { if (confirm("Remove the token from this phone? Nothing in the repo is deleted.")) Sync.setConfig({ token: "", pending: false, err: null }); },
+  syncoff: async () => { if (await cConfirm("Remove the token from this phone? Nothing in the repo is deleted.", "Remove", "Sync", true)) Sync.setConfig({ token: "", pending: false, err: null }); },
   close: () => { ui.dialog = null; },
   noop: () => "norender",
   focusnote: () => { const n = $("#xnote"); if (n) { n.focus(); n.select(); } return "norender"; },
@@ -1124,18 +1150,6 @@ const act = {
     L.finishSession(db, s); persist(); Sync.flush(db);
     ui.letter = L.nextLetter(db); setActive(null); ui.restEnd = null;
     ui.dialog = { title: "Workout logged", body: `<p>Nice. Next time: workout ${ui.letter} · ${esc(workout().name)}.</p>`, ok: true };
-  },
-  psets: (_, el) => {
-    const it = db.workouts[el.dataset.l].items[+el.dataset.i];
-    const g = L.grp(db.exercises[it.ex]);
-    it.sets = Math.min(5 * g, Math.max(g, it.sets + +el.dataset.d * g)); persist();
-  },
-  allsets: (_, el) => { db.workouts[el.dataset.l].items.forEach((it) => (it.sets = Math.max(it.sets, 3 * L.grp(db.exercises[it.ex])))); persist(); },
-  pstep: (_, el) => {
-    const ex = db.exercises[el.dataset.ex];
-    const v = prompt(`Step size for ${ex.name} (${ex.type === "timed" ? "seconds" : "kg"})`, ex.step);
-    const n = parseFloat(String(v).replace(",", "."));
-    if (v != null && n > 0) { ex.step = n; persist(); }
   },
   export: () => {
     const blob = new Blob([exportJson(db)], { type: "application/json" });
@@ -1161,7 +1175,10 @@ document.addEventListener("click", (e) => {
   if (!el) return;
   const fn = act[el.dataset.act];
   if (!fn) return;
-  if (fn(el.dataset.v, el) !== "norender") render();
+  ui.cur = { fn, v: el.dataset.v, el };
+  const r = fn(el.dataset.v, el);
+  if (r && typeof r.then === "function") r.then((x) => { if (x !== "norender") render(); });
+  else if (r !== "norender") render();
 });
 
 function saveSi(t) {
@@ -1187,7 +1204,7 @@ document.addEventListener("change", (e) => {
   if (t.id === "sh_note") { db.exercises[t.dataset.ex].note = t.value; persist(); }
   if (t.id === "sh_rest") {
     const ex = db.exercises[t.dataset.ex], v = t.value.trim();
-    if (v === "") delete ex.rest; else { const sec = parseRest(v); if (sec) ex.rest = sec; else alert("Use seconds (90) or minutes:seconds (1:30), between 10 s and 15 min."); }
+    if (v === "") delete ex.rest; else { const sec = parseRest(v); if (sec) ex.rest = sec; else cAlert("Use seconds (90) or minutes:seconds (1:30), between 10 s and 15 min."); }
     persist(); act.guide(); render();
   }
   if (t.classList.contains("si")) saveSi(t);
@@ -1206,8 +1223,8 @@ document.addEventListener("change", (e) => {
   if (t.id === "rest") { const n = parseInt(t.value, 10); if (n > 0) { db.settings.restSec = n; persist(); } }
   if (t.id === "importfile" && t.files[0]) {
     t.files[0].text().then((txt) => {
-      try { db = importJson(txt); Sync.touch(db); pickLetter(); setActive(null); render(); alert("Backup imported."); }
-      catch (err) { alert("Import failed: " + err.message); }
+      try { db = importJson(txt); Sync.touch(db); pickLetter(); setActive(null); render(); cAlert("Backup imported.", "Backup"); }
+      catch (err) { cAlert("Import failed: " + err.message, "Backup"); }
     });
   }
 });

@@ -351,3 +351,22 @@ footer .drives .drive { height:44px; position:relative; display:flex; align-item
 .reord .status { display:flex; align-items:center; gap:8px; padding:6px; }
 .reord .rnm .tag { font-style:normal; font-size:10px; margin-left:5px; padding:0 3px; color:var(--teal); border:1px solid var(--teal); vertical-align:1px; }
 .overlay.live.hizgrn .lside { color:#fff; }
+
+/* 0.25 C2 dialogs (replace prompt/confirm/alert) */
+#cdlg .overlay.cd { z-index:40; align-items:flex-start; padding:12dvh 16px 16px; background:rgba(0,0,0,.45); }
+#cdlg .win { max-width:360px; }
+#cdlg .detail { display:flex; flex-direction:column; gap:8px; padding:10px; }
+#cdlg .cdmsg { margin:0; }
+#cdlg .cdrow { display:flex; align-items:center; gap:8px; }
+#cdlg .cdrow label { flex:none; width:64px; font-weight:bold; }
+#cdlg .cdin, #cdlg .cdstep { flex:1; display:flex; align-items:center; gap:6px; min-width:0; }
+#cdlg input { flex:1; min-width:0; height:40px; padding:0 8px; border:1px solid var(--btnline); background:var(--ctl); color:var(--txt); font:inherit; font-size:16px; border-radius:0; }
+#cdlg .cdstep input { text-align:center; flex:none; width:64px; font-weight:bold; }
+#cdlg .cdin i { font-style:normal; color:var(--grey); font-size:12px; flex:none; }
+#cdlg .cdsep { color:var(--grey); flex:none; }
+#cdlg .btn.sq { width:40px; height:40px; font-size:20px; }
+#cdlg .cderr { margin:0; min-height:0; color:var(--red, #E5484D); font-size:12.5px; }
+#cdlg .cderr:empty { display:none; }
+#cdlg .cdbtns { display:flex; gap:8px; margin-top:2px; }
+#cdlg .cdbtns .btn { flex:1; height:44px; font-weight:bold; }
+#cdlg .btn.primary.danger { background:#8A2A2A; border-color:#B33; color:#fff; }
