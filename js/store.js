@@ -224,6 +224,13 @@ function migrate(db) {
     if (db.programs.hm2) db.programs.hm2.noWarmup = true;
     db.progRev = Math.max(db.progRev || 0, 13);
   }
+  if ((db.progRev || 0) < 14) {
+    // 14 (2026-12-03): baseline body weight 64.4 kg of 2 Dec, from the skating chat's tracker (the user will enter later ones in Settings)
+    db.bodyLog = db.bodyLog || [];
+    if (!db.bodyLog.some((b) => b.date === "2026-12-02")) db.bodyLog.push({ date: "2026-12-02", kg: 64.4 });
+    db.bodyLog.sort((x, y) => x.date.localeCompare(y.date));
+    db.progRev = Math.max(db.progRev || 0, 14);
+  }
   linkActive(db);
   return db;
 }
