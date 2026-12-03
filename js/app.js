@@ -428,9 +428,9 @@ function detail() {
   return { top, info };
 }
 
-// "90" or "1:30" -> seconds (10 s .. 15 min), else 0
+// "90", "1:30" or "1,30" (comma or dot also work, for the number pad) -> seconds (10 s .. 15 min), else 0
 function parseRest(v) {
-  const m = String(v).trim().match(/^(?:(\d+):(\d{1,2})|(\d+))$/);
+  const m = String(v).trim().match(/^(?:(\d+)[:,.](\d{1,2})|(\d+))$/);
   const sec = m ? (m[3] != null ? +m[3] : +m[1] * 60 + +m[2]) : 0;
   return sec >= 10 && sec <= 900 ? sec : 0;
 }
@@ -1088,7 +1088,7 @@ const act = {
   prest: async (_, el) => {
     const ex = db.exercises[el.dataset.ex];
     const r = await ask({ title: "Rest between sets", msg: `${esc(ex.name)}. Seconds or m:ss. Leave empty for the default ${fmtRest(db.settings.restSec)}.`,
-      fields: [{ id: "v", label: "Rest", value: ex.rest ? fmtRest(ex.rest) : "", unit: "90 or 2:30", inputmode: "text" }],
+      fields: [{ id: "v", label: "Rest", value: ex.rest ? fmtRest(ex.rest) : "", unit: "90 or 2,30", inputmode: "decimal" }],
       validate: (x) => (x.v.trim() === "" || parseRest(x.v) ? null : "Use seconds (90) or minutes:seconds (1:30), between 10 s and 15 min.") });
     if (!r) return "norender";
     if (r.v.trim() === "") delete ex.rest; else ex.rest = parseRest(r.v);
@@ -1097,7 +1097,7 @@ const act = {
   pedit: async (_, el) => {
     const it = db.workouts[el.dataset.l].items[+el.dataset.i], ex = db.exercises[it.ex], g = L.grp(ex), timed = ex.type === "timed";
     const fields = [{ id: "sets", label: "Sets", value: L.setsOf(ex, it), stepper: true, min: 1, max: 8 }];
-    if (timed) fields.push({ id: "reps", label: ex.fixed ? "Time" : "Start", value: it.min >= 120 ? fmtClock(it.min) : it.min, unit: "s or m:ss", inputmode: "text" });
+    if (timed) fields.push({ id: "reps", label: ex.fixed ? "Time" : "Start", value: it.min >= 120 ? fmtClock(it.min) : it.min, unit: "s or m,ss", inputmode: "decimal" });
     else fields.push({ id: "reps", label: "Reps", value: it.min, pair: { id: "reps2", value: it.max === it.min ? "" : it.max, label: "max" }, inputmode: "numeric" });
     if (!ex.scale) fields.push({ id: "step", label: "Step", value: ex.step, unit: timed ? "s" : "kg", inputmode: "decimal" });
     const num = (v) => /^\s*\d+\s*$/.test(v);
