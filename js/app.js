@@ -15,7 +15,7 @@ function applyMode() {
 }
 applyMode();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyMode);
-const ui = { overUntil: 0, screen: "today", letter: null, active: null, draft: null, restEnd: null, dialog: null, live: null, openCats: new Set(), mopen: {} };
+const ui = { overUntil: 0, screen: "today", letter: null, active: null, draft: null, restEnd: null, dialog: null, live: null, openCats: new Set(), progOpen: new Set(), reorder: null, mopen: {} };
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -27,6 +27,7 @@ const I = {
   disk: `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="5.5" width="13" height="6" style="fill:var(--ic-disk);stroke:var(--ic-slate)"/><circle cx="12" cy="8.5" r="1" style="fill:var(--ic-slate)"/></svg>`,
   check: `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="stroke:var(--ic-ok)" stroke-width="2.2" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8"/></svg>`,
   skip: `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="stroke:var(--ic-grey)" stroke-width="2" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>`,
+  part: `<svg width="14" height="14" viewBox="0 0 16 16" class="partic" aria-hidden="true"><path d="M4 2l9 6-9 6z"/></svg>`,
   cur: `<svg width="14" height="14" viewBox="0 0 16 16" style="fill:var(--active-txt)" aria-hidden="true"><path d="M4 2l9 6-9 6z"/></svg>`,
   page: (c) => `<svg width="14" height="14" viewBox="0 0 16 16" style="fill:var(--ctl);stroke:${c}" aria-hidden="true"><rect x="3.5" y="1.5" width="9" height="13"/></svg>`,
   minus: `<svg width="18" height="18" viewBox="0 0 18 18" style="stroke:var(--ico)" stroke-width="2" aria-hidden="true"><path d="M4 9h10"/></svg>`,
@@ -158,7 +159,7 @@ function today() {
   const wActive = ui.active === WARM;
   const wIc = wActive ? I.cur : warm ? I.check : I.page("var(--ic-page)");
   const rows = noWarm() ? [] : [`<button class="row ${warm ? "done" : "todo"} ${wActive ? "active" : ""}" data-act="warmup">
-      <span class="ic">${wIc}</span><span>Warm-up 5–10 min</span><span>${wInfo}</span><span>${warm ? "1/1" : "0/1"}</span></button>`];
+      <span class="ic">${wIc}</span><span>Warm-up 5–10 min</span><span>${wInfo}</span></button>`];
   its.forEach((it, i) => {
     const ex = db.exercises[it.ex];
     const st = L.itemState(s, it);
@@ -168,9 +169,10 @@ function today() {
       cls = "done"; ic = I.check;
       info = L.setsSummary(ex, st.sets, false);
     } else if (st.status === "skipped") { cls = "skipped"; ic = I.skip; info = "skipped"; }
-    if (isActive) { cls += " active"; if (st.status === "todo") ic = I.cur; }
+    if (st.status === "todo" && st.sets.length) { cls += " part"; ic = I.part; }
+    if (isActive) { cls += " active"; if (st.status === "todo" && !st.sets.length) ic = I.cur; }
     rows.push(`<button class="row ${cls} ${i % 2 ? "" : "alt"}" data-act="pick" data-v="${it.ex}">
-      <span class="ic">${ic}</span><span class="nm"><span class="nt">${esc(ex.name)}</span>${it.ss ? '<i class="tag">SS</i>' : ""}${it.opt ? '<i class="tag">opt</i>' : ""}${it.today ? '<i class="tag">today</i>' : ""}</span><span>${esc(info)}</span><span>${Math.floor(st.sets.length / L.grp(ex))}/${L.setsOf(ex, it)}</span></button>`);
+      <span class="ic">${ic}</span><span class="nm"><span class="nt">${esc(ex.name)}</span>${it.ss ? '<i class="tag">SS</i>' : ""}${it.opt ? '<i class="tag">opt</i>' : ""}${it.today ? '<i class="tag">today</i>' : ""}</span><span>${esc(info)}</span></button>`);
   });
 
   const allClosed = doneCount === its.length;
@@ -184,21 +186,43 @@ function today() {
     ${dt.info}
     <div class="pathbar">▾ <span>gym:\\${esc(w.name.replace(/\s+/g, ""))}\\*.*</span><span class="right">${isShort() ? '<b class="shorttag">short</b> · ' : ""}${L.sessionCountFor(db, ui.letter)} ${L.sessionCountFor(db, ui.letter) === 1 ? "session" : "sessions"} logged</span></div>
     <div class="panel">
-      <div class="thead"><span></span><span>Name</span><span>Today</span><span>Sets</span></div>
+      <div class="thead"><span></span><span>Name</span><span>Today</span></div>
       ${rows.join("")}
       <div class="status">${doneCount} / ${its.length} exercises done${s ? "" : " · not started"}</div>
     </div>
     ${allClosed ? "" : fin}${modeRow}`;
 }
 
-function exhead(title, sub) {
+// "10 kg · aim 10 · range 8-10": what today's sets are aiming for, and the range they must stay inside
+function planParts(ex, item) {
+  const t = L.target(db, item);
+  if (ex.type === "timed") {
+    if (ex.fixed && ex.noKg) return { a: dur(t.reps), b: "" };
+    return { a: `${dur(t.reps)}${t.kg ? " +" + L.fmtKg(t.kg) + " " + L.unitOf(ex) : ""}`, b: ex.fixed ? "" : "beat your best" };
+  }
+  const kg = t.first ? "pick a weight" : t.kg ? L.fmtKg(t.kg) + " " + L.unitOf(ex) + (L.perHand(ex) ? "/hand" : "") : "BW";
+  const unit = ex.repUnit ? " " + ex.repUnit : "";
+  const range = item.min === item.max ? "" : `range ${item.min}–${item.max}`;
+  return { a: `${kg} · aim ${t.reps}${unit}`, b: range };
+}
+function planHtml(ex, item) { const p = planParts(ex, item); return `<span class="plan">${esc(p.a)}${p.b ? ` · <i>${esc(p.b)}</i>` : ""}</span>`; }
+
+function exhead(title, sub, plan) {
   return `<div class="exhead">
     <button class="btn nav" data-act="nav" data-v="-1" aria-label="Previous exercise">◂</button>
-    <div class="exname">${title}${sub ? `<small class="${/^Set /.test(sub) ? "setno" : ""}">${sub}</small>` : ""}</div>
+    <div class="exname"><span class="exn">${title}</span>${sub || plan ? `<div class="exsub">${sub ? `<small class="${/^Set /.test(sub) ? "setno" : ""}">${sub}</small>` : ""}${plan || ""}</div>` : ""}</div>
     <button class="btn nav" data-act="nav" data-v="1" aria-label="Next exercise">▸</button></div>`;
 }
 
 // Superset partner of an item (the neighbour that is also marked SS), or null
+// A workout's exercises as blocks: a superset pair is one block, everything else is a block of one
+function blocksOf(list) {
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].ss && list[i + 1] && list[i + 1].ss) { out.push([i, i + 1]); i++; } else out.push([i]);
+  }
+  return out;
+}
 function partnerOf(item) {
   if (!item.ss) return null;
   const its = items(), ix = its.findIndex((i) => i.ex === item.ex);
@@ -272,6 +296,7 @@ function intervalBox(id, i, title) {
     <div class="mgrid">${IFIELDS.map(([f, l, u]) => `<label class="mf"><span>${l} <i>${u}</i></span><input class="si" data-ex="${id}" data-i="${i}" data-f="${f}" type="text" inputmode="${f === "pace" ? "text" : "decimal"}" value="${esc(m[f] || "")}"></label>`).join("")}</div></div>`;
 }
 const machChips = (cur, act) => `<div class="seg mchips">${MACHINES.map((m) => `<button class="btn ${cur === m ? "primary" : ""}" data-act="${act}" data-v="${m}">${m}</button>`).join("")}</div>`;
+const clockHtml = (sec) => { const m = Math.floor(sec / 60), r = sec % 60; return m ? `${m}:${String(r).padStart(2, "0")}` : r < 10 ? `<span class="z">0</span>:<span class="z">0</span>${r}` : `<span class="z">0</span>:${r}`; };
 const fmtClock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
 const hasShort = () => !!(workout().short && workout().short.length);
@@ -363,7 +388,7 @@ function detail() {
 
   const top = `
     <div class="panel">
-      ${exhead(esc(ex.name), st.status === "skipped" ? "skipped" : finished ? "done" : `Set ${L.setNoOf(ex, setNo)} of ${L.setsOf(ex, item)}${sideOf(ex, setNo) ? " · " + sideOf(ex, setNo).toLowerCase() : ""}`)}
+      ${exhead(esc(ex.name), st.status === "skipped" ? "skipped" : finished ? "done" : `Set ${L.setNoOf(ex, setNo)} of ${L.setsOf(ex, item)}${sideOf(ex, setNo) ? " · " + sideOf(ex, setNo).toLowerCase() : ""}`, finished ? "" : planHtml(ex, item))}
       <div class="detail">
         ${finished ? `<button class="btn" data-act="undo">Undo last</button>` : `
           <div class="steppers">
@@ -418,22 +443,27 @@ function programList() {
 function programs() {
   return programList() + L.lettersOf(db).map((l) => {
     const w = db.workouts[l];
+    const open = ui.progOpen.has(l);
     return `<div class="panel">
-      <button class="pathbar wname" data-act="wrename" data-l="${l}" aria-label="Rename workout ${l}">▾ gym:\\${l} · ${esc(w.name)} <span class="small">✎</span></button>
-      <div class="thead prog"><span>Exercise</span><span>Sets</span><span>Reps</span><span>Step</span><span></span></div>
+      <div class="pathbar wname"><button class="wtog" data-act="wtoggle" data-l="${l}" aria-expanded="${open}">${open ? "▾" : "▸"} gym:\\${l} · ${esc(w.name)}</button><button class="wedit" data-act="wrename" data-l="${l}" aria-label="Rename workout ${l}">✎</button></div>
+      ${open && ui.reorder === l ? `<div class="reord">${blocksOf(w.items).map((b, bi, all) => b.map((ix, k) => {
+        const it = w.items[ix], ex = db.exercises[it.ex];
+        return `<div class="rrow ${bi % 2 ? "" : "alt"}"><span class="rno">${ix + 1}</span><span class="rnm">${esc(ex.name)}${it.ss ? '<i class="tag">SS</i>' : ""}</span>${k === 0 ? `<span class="rbtns"><button class="btn sq" data-act="pmove" data-l="${l}" data-i="${b[0]}" data-d="-1" ${bi === 0 ? "disabled" : ""} aria-label="Move up">▲</button><button class="btn sq" data-act="pmove" data-l="${l}" data-i="${b[0]}" data-d="1" ${bi === all.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button></span>` : `<span class="rbtns"></span>`}</div>`;
+      }).join("")).join("")}
+      <div class="status"><button class="btn primary" data-act="reorder" data-l="${l}">Done</button> <span class="small">A superset pair moves as one.</span></div></div>` : open ? `<div class="thead prog"><span>Exercise</span><span>Sets</span><span>Reps</span><span>Step</span><span></span></div>
       ${w.items.map((it, i) => {
         const ex = db.exercises[it.ex];
         const timed = ex.type === "timed";
         return `<div class="prow ${i % 2 ? "" : "alt"}"><span class="nmcell"><span class="nm">${esc(ex.name)}${it.ss ? '<i class="tag">SS</i>' : ""}${it.opt ? '<i class="tag">opt</i>' : ""}</span><button class="restbtn ${ex.rest ? "custom" : ""}" data-act="prest" data-ex="${it.ex}" aria-label="Rest time for ${esc(ex.name)}">rest ${fmtRest(L.restFor(db, ex))}</button></span>
           <span class="mini"><button class="btn" data-act="psets" data-l="${l}" data-i="${i}" data-d="-1" aria-label="Fewer sets">−</button><b>${L.setsOf(ex, it)}</b><button class="btn" data-act="psets" data-l="${l}" data-i="${i}" data-d="1" aria-label="More sets">+</button></span>
-          <span><button class="btn stepbtn" data-act="prange" data-l="${l}" data-i="${i}" aria-label="Edit reps">${timed ? it.min + (ex.fixed ? "s" : "s+") : it.min === it.max ? it.min : it.min + "–" + it.max}</button></span>
-          <span>${ex.scale ? `<button class="btn stepbtn" data-act="exdlg" data-ex="${it.ex}">scale</button>` : `<button class="btn stepbtn" data-act="pstep" data-ex="${it.ex}">${L.fmtKg(ex.step)}${timed ? "s" : ""}</button>`}</span>
+          <span><button class="btn stepbtn" data-act="prange" data-l="${l}" data-i="${i}" aria-label="Edit reps">${timed ? (it.min >= 120 ? fmtClock(it.min) : it.min + "s") + (ex.fixed ? "" : "+") : it.min === it.max ? it.min : it.min + "–" + it.max}</button></span>
+          <span>${ex.scale ? `<button class="btn stepbtn" data-act="exdlg" data-ex="${it.ex}">scale</button>` : `<button class="btn stepbtn" data-act="pstep" data-ex="${it.ex}">${timed && ex.step >= 120 ? fmtClock(ex.step) : L.fmtKg(ex.step) + (timed ? "s" : "")}</button>`}</span>
           <span><button class="btn stepbtn xbtn" data-act="premove" data-l="${l}" data-i="${i}" aria-label="Remove ${esc(ex.name)} from workout ${l}">×</button></span></div>`;
       }).join("")}
-      <div class="status"><button class="btn" data-act="allsets" data-l="${l}">All to 3 sets</button> <button class="btn" data-act="padd" data-l="${l}">+ Add exercise</button></div>
+      <div class="status"><button class="btn" data-act="padd" data-l="${l}">+ Add exercise</button> <button class="btn" data-act="reorder" data-l="${l}">Reorder</button></div>
       <div class="shortlist small">${w.short && w.short.length
         ? `<b>Short version</b> (from the PT): ${w.short.map((it) => `${esc(db.exercises[it.ex] ? db.exercises[it.ex].name : it.ex)} ${db.exercises[it.ex] ? L.setsOf(db.exercises[it.ex], it) : it.sets}×${db.exercises[it.ex] && db.exercises[it.ex].type === "timed" ? dur(it.min) : it.min === it.max ? it.min : it.min + "–" + it.max}`).join(" · ")}`
-        : "No short version yet."}</div>
+        : "No short version yet."}</div>` : ""}
     </div>`;
   }).join("") + `<p class="small">Tap “rest” under a name to set the rest time for that exercise (it applies wherever the exercise is used; default is set in Settings). Tap reps to change the range, a step size to change it (one machine notch), or “scale” for machines with a weight stack. Timed exercises: “60s” is a fixed hold time (plank); “20s+” is a starting time, then the target is your last best + the step. SS = superset with the next row.</p>`;
 }
@@ -549,7 +579,7 @@ function settings() {
     <div class="seg">${MODES.map((m) => `<button class="btn ${(db.settings.mode || "auto") === m ? "primary" : ""}" data-act="mode" data-v="${m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join("")}</div>
     <div class="setlabel">Live timer beeps</div>
     <div class="seg">${[["off", "Off"], ["on", "On"]].map(([v, t]) => `<button class="btn ${(db.settings.beeps ? "on" : "off") === v ? "primary" : ""}" data-act="beeps" data-v="${v}">${t}</button>`).join("")}</div>
-    <p class="small">The last 3 seconds of every countdown flash yellow either way.</p>
+    <p class="small">The last 3 seconds flash: yellow before a hold starts, red before it ends.</p>
     <details class="bwdet" ${ui.bwopen ? "open" : ""}><summary class="setlabel">Body weight${(db.bodyLog || []).length ? ` · ${fmtBw(db.bodyLog[db.bodyLog.length - 1])}` : ""}</summary>
       <div class="frow"><label for="bw">Today (kg)</label><input id="bw" type="text" inputmode="decimal" placeholder="e.g. 63.4"><button class="btn" data-act="bwsave">Save</button></div>
       ${(db.bodyLog || []).slice(-8).reverse().map((b) => `<div class="small">${esc(b.date)} · ${esc(b.kg)} kg <button class="btn sq" data-act="bwdel" data-d="${esc(b.date)}" aria-label="Delete">×</button></div>`).join("")}
@@ -572,7 +602,7 @@ function settings() {
 function dialog() {
   const d = ui.dialog;
   return `<div class="overlay ${d.sheet ? "sheet" : ""}" data-act="close"><div class="win" role="dialog" aria-label="${esc(d.title)}" data-act="noop">
-    <div class="title">${esc(d.title)}${d.tags || ""}<button class="x" data-act="close" aria-label="Close">×</button></div>
+    <div class="title"><span class="tname">${esc(d.title)}</span>${d.tags || ""}${d.plan ? `<span class="tplan">${esc(d.plan.a)}${d.plan.b ? `<small>${esc(d.plan.b)}</small>` : ""}</span>` : ""}<button class="x" data-act="close" aria-label="Close">×</button></div>
     <div class="detail">${d.body}${d.ok === false ? "" : '<button class="btn primary wide" data-act="close">OK</button>'}</div></div></div>`;
 }
 
@@ -598,7 +628,7 @@ function liveTick() {
   clearTimeout(liveT);
   const lv = ui.live; if (!lv) return;
   const now = Date.now(), el = document.getElementById("livebig"), ov = document.querySelector(".overlay.live");
-  let hv = false;
+  let hv = false, hr = false;
   if (lv.phase === "prep" || lv.phase === "rest") {
     const left = Math.ceil((lv.end - now) / 1000);
     // the get-ready is the last part of the rest, so the hold starts exactly when the rest is up
@@ -606,16 +636,16 @@ function liveTick() {
     if (left <= 0) { liveGo("hold"); return; }
     if (left <= 3 && lastBeep !== left) { lastBeep = left; beep(660, 0.1); }
     hv = left <= 3;
-    if (el) el.textContent = fmtClock(left);
+    if (el) el.innerHTML = clockHtml(left);
   } else if (lv.phase === "hold") {
     const e = Math.floor((now - lv.t) / 1000), left = lv.goal - e;
     if (left <= 0 && isAuto(lv.ex)) { liveStop(true); return; }
     if (left <= 0 && !lv.goalHit) { lv.goalHit = true; beep(1046, 0.15); setTimeout(() => beep(1046, 0.15), 220); render(); return; }
     else if (left > 0 && left <= 3 && lastBeep !== left) { lastBeep = left; beep(660, 0.08); }
-    hv = left > 0 && left <= 3;
-    if (el) el.textContent = left > 0 ? fmtClock(left) : "+" + fmtClock(-left);
+    hr = left > 0 && left <= 3;
+    if (el) el.innerHTML = left > 0 ? clockHtml(left) : "+" + clockHtml(-left);
   }
-  if (ov) ov.classList.toggle("hiviz", hv);
+  if (ov) { ov.classList.toggle("hiviz", hv); ov.classList.toggle("hizred", hr); }
   liveT = setTimeout(liveTick, 200);
 }
 // Switch left/right logging for an exercise; programs count entries, so planned sets are doubled or halved
@@ -831,7 +861,8 @@ const act = {
       ? `<button class="btn alt" data-act="doswap" data-v="${a}">${esc(db.exercises[a].name)} <span class="small">· swap today</span></button>`
       : `<span class="altname">${esc(db.exercises[a].name)}</span>`).join("") : `<span class="small">none listed</span>`;
     const wdesc = ex.type === "timed" ? `step ${L.fmtKg(ex.step)} s` : ex.scale && JSON.stringify(ex.scale.values) === JSON.stringify(DB_SCALE.values) ? "dumbbell rack: 1–10 kg, then 12, 14 … 60 kg" : ex.scale && ex.scale.values && ex.scale.values.length ? `scale ${ex.scale.values.slice(0, 4).map(L.fmtKg).join(", ")} … ${L.fmtKg(ex.scale.values[ex.scale.values.length - 1])} ${L.unitOf(ex)}` : `step ${L.fmtKg(ex.step)} kg`;
-    ui.dialog = { title: ex.name, sheet: true, ok: false, body: `
+    const gitem = its.find((i) => i.ex === id);
+    ui.dialog = { title: ex.name, plan: gitem ? planParts(ex, gitem) : null, sheet: true, ok: false, body: `
       ${per ? `<p class="small">${/^weight/.test(per) ? "Logged " + esc(per) : "Weight and reps are logged " + esc(per)}.</p>` : ""}
       ${how}
       <div class="glbl">Rest between sets</div>
@@ -999,6 +1030,16 @@ const act = {
     ui.bwopen = true; persist();
   },
   bwdel: (_, el) => { db.bodyLog = (db.bodyLog || []).filter((b) => b.date !== el.dataset.d); ui.bwopen = true; persist(); },
+  reorder: (_, el) => { ui.reorder = ui.reorder === el.dataset.l ? null : el.dataset.l; },
+  pmove: (_, el) => {
+    const w = db.workouts[el.dataset.l], d = +el.dataset.d, bl = blocksOf(w.items);
+    const bi = bl.findIndex((b) => b[0] === +el.dataset.i), to = bi + d;
+    if (bi < 0 || to < 0 || to >= bl.length) return "norender";
+    [bl[bi], bl[to]] = [bl[to], bl[bi]];
+    w.items = bl.flat().map((ix) => w.items[ix]);
+    persist();
+  },
+  wtoggle: (_, el) => { const l = el.dataset.l; if (ui.progOpen.has(l)) ui.progOpen.delete(l); else ui.progOpen.add(l); },
   wrename: (_, el) => {
     const w = db.workouts[el.dataset.l];
     const n = prompt(`Name of workout ${el.dataset.l} (e.g. "Up A - Push": the part before " - " is shown on the button)`, w.name);
@@ -1018,7 +1059,7 @@ const act = {
   },
   livestart: () => { beepInit(); wake(true); const lv = ui.live; db.settings.prepSec = lv.prep; save(db); liveGo(lv.prep ? "prep" : "hold"); },
   livestop: () => liveStop(false),
-  liveskiprest: () => { ui.restEnd = null; liveGo(ui.live.prep ? "prep" : "hold"); },
+  liveskiprest: () => { ui.restEnd = null; liveGo(ui.live.phase === "prep" || !ui.live.prep ? "hold" : "prep"); },
   liveend: () => { // stop the exercise here, keep the sets done
     const lv = ui.live, s = session();
     if (s && s.entries[lv.ex] && s.entries[lv.ex].sets.length) { s.entries[lv.ex].status = "done"; persist(); }
@@ -1042,8 +1083,8 @@ const act = {
   prange: (_, el) => {
     const it = db.workouts[el.dataset.l].items[+el.dataset.i], ex = db.exercises[it.ex];
     if (ex.type === "timed") {
-      const v = prompt(ex.fixed ? `Hold time for ${ex.name} (seconds)` : `Starting time for ${ex.name} (seconds). After that the target is your last best + ${ex.step} s.`, it.min);
-      const n = parseInt(v, 10);
+      const v = prompt(ex.fixed ? `Time for ${ex.name}: seconds (90) or m:ss (10:00)` : `Starting time for ${ex.name}: seconds or m:ss. After that the target is your last best + ${ex.step} s.`, it.min >= 120 ? fmtClock(it.min) : it.min);
+      const n = v == null ? 0 : parseRest(v) || (/^\s*\d+\s*$/.test(v) ? parseInt(v, 10) : 0);
       if (v != null && n > 0) { it.min = n; it.max = n; persist(); }
       return;
     }
