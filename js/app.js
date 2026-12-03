@@ -579,7 +579,7 @@ function settings() {
     <div class="seg">${MODES.map((m) => `<button class="btn ${(db.settings.mode || "auto") === m ? "primary" : ""}" data-act="mode" data-v="${m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join("")}</div>
     <div class="setlabel">Live timer beeps</div>
     <div class="seg">${[["off", "Off"], ["on", "On"]].map(([v, t]) => `<button class="btn ${(db.settings.beeps ? "on" : "off") === v ? "primary" : ""}" data-act="beeps" data-v="${v}">${t}</button>`).join("")}</div>
-    <p class="small">The last 3 seconds flash: yellow before a hold starts, red before it ends.</p>
+    <p class="small">The last 3 seconds flash: yellow before a hold starts, green before it ends.</p>
     <details class="bwdet" ${ui.bwopen ? "open" : ""}><summary class="setlabel">Body weight${(db.bodyLog || []).length ? ` · ${fmtBw(db.bodyLog[db.bodyLog.length - 1])}` : ""}</summary>
       <div class="frow"><label for="bw">Today (kg)</label><input id="bw" type="text" inputmode="decimal" placeholder="e.g. 63.4"><button class="btn" data-act="bwsave">Save</button></div>
       ${(db.bodyLog || []).slice(-8).reverse().map((b) => `<div class="small">${esc(b.date)} · ${esc(b.kg)} kg <button class="btn sq" data-act="bwdel" data-d="${esc(b.date)}" aria-label="Delete">×</button></div>`).join("")}
@@ -645,7 +645,7 @@ function liveTick() {
     hr = left > 0 && left <= 3;
     if (el) el.innerHTML = left > 0 ? clockHtml(left) : "+" + clockHtml(-left);
   }
-  if (ov) { ov.classList.toggle("hiviz", hv); ov.classList.toggle("hizred", hr); }
+  if (ov) { ov.classList.toggle("hiviz", hv); ov.classList.toggle("hizgrn", hr); }
   liveT = setTimeout(liveTick, 200);
 }
 // Switch left/right logging for an exercise; programs count entries, so planned sets are doubled or halved

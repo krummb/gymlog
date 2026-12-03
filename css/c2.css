@@ -326,11 +326,11 @@ footer .drives .drive { height:44px; position:relative; display:flex; align-item
 .title .tplan { flex:none; display:flex; flex-direction:column; align-items:flex-end; color:#FFE600; font-size:12px; line-height:1.15; font-weight:bold; }
 .title .tplan small { font-weight:normal; font-size:10.5px; color:#FFE600; opacity:.85; }
 .lbig .z { opacity:.35; }
-/* hold ending = red, get-ready / rest ending = yellow, so the two can't be confused when sets run back to back */
-.overlay.live.hizred .win, .overlay.live.hizred .title, .overlay.live.hizred .detail { background:#E00000; color:#fff; animation:hvr .5s steps(1) infinite; }
-.overlay.live.hizred .lbig, .overlay.live.hizred .lphase, .overlay.live.hizred .lsub, .overlay.live.hizred .lsets, .overlay.live.hizred .x { color:#fff; }
-.overlay.live.hizred .btn { background:transparent; color:#fff; border:2px solid #fff; }
-@keyframes hvr { 50% { background:#B00000; } }
+/* hold ending = slow green pulse, get-ready / rest ending = fast yellow flash, so the two can't be confused when sets run back to back */
+.overlay.live.hizgrn .win, .overlay.live.hizgrn .title, .overlay.live.hizgrn .detail { background:#00A86B; color:#fff; animation:hvg 1s steps(1) infinite; }
+.overlay.live.hizgrn .lbig, .overlay.live.hizgrn .lphase, .overlay.live.hizgrn .lsub, .overlay.live.hizgrn .lsets, .overlay.live.hizgrn .x { color:#fff; }
+.overlay.live.hizgrn .btn { background:transparent; color:#fff; border:2px solid #fff; }
+@keyframes hvg { 50% { background:#008558; } }
 /* programs: collapsible workouts, centred headers */
 .thead.prog span:not(:first-child) { text-align:center; }
 .pathbar.wname .caret { display:inline-block; width:1em; }
@@ -350,3 +350,4 @@ footer .drives .drive { height:44px; position:relative; display:flex; align-item
 .reord .btn:disabled { opacity:.3; }
 .reord .status { display:flex; align-items:center; gap:8px; padding:6px; }
 .reord .rnm .tag { font-style:normal; font-size:10px; margin-left:5px; padding:0 3px; color:var(--teal); border:1px solid var(--teal); vertical-align:1px; }
+.overlay.live.hizgrn .lside { color:#fff; }
