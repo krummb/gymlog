@@ -659,7 +659,7 @@ function liveStop(auto) {
   const lv = ui.live, item = items().find((i) => i.ex === lv.ex);
   const held = auto ? lv.goal : Math.max(1, Math.round((Date.now() - lv.t) / 1000));
   if (ui.draft && ui.draft.ex === lv.ex) ui.draft.kg = lv.kg;
-  const r = logSet(item, lv.kg, held); if (!r) return;
+  const r = logSet(item, lv.kg, held); if (!r) { liveClose(); render(); return; }
   lv.held = held;
   if (r.done) { lv.phase = "done"; ui.restEnd = null; beep(660, 0.25); if (auto) render(); }
   else {
@@ -1057,7 +1057,7 @@ const act = {
     if (f === "goal") lv.goal = Math.max(5, lv.goal + dir * 5);
     if (f === "kg") lv.kg = L.stepWeight(ex, lv.kg, dir);
   },
-  livestart: () => { beepInit(); wake(true); const lv = ui.live; db.settings.prepSec = lv.prep; save(db); liveGo(lv.prep ? "prep" : "hold"); },
+  livestart: () => { if (!ensureSession()) return "norender"; beepInit(); wake(true); const lv = ui.live; db.settings.prepSec = lv.prep; save(db); liveGo(lv.prep ? "prep" : "hold"); },
   livestop: () => liveStop(false),
   liveskiprest: () => { ui.restEnd = null; liveGo(ui.live.phase === "prep" || !ui.live.prep ? "hold" : "prep"); },
   liveend: () => { // stop the exercise here, keep the sets done
