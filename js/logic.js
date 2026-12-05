@@ -166,12 +166,14 @@ export function itemState(session, item) {
 // Short version (w.short, from the PT): used when the session is marked short
 export const baseItems = (w, session) => (session && session.short && w.short && w.short.length ? w.short : w.items);
 export function sessionItems(w, session) {
-  if (!session || (!session.swaps && !session.extra && !session.short)) return w.items;
+  if (!session || (!session.swaps && !session.extra && !session.short && !session.plus)) return w.items;
   const sw = session.swaps || {};
   const list = [...baseItems(w, session).map((it) => (sw[it.ex] ? { ...it, ex: sw[it.ex], today: true } : it)), ...(session.extra || [])];
   // exercises already logged that the short version leaves out stay in the list
   for (const it of w.items) { const ex = sw[it.ex] || it.ex; if (session.entries[ex] && !list.some((x) => x.ex === ex)) list.push({ ...it, ex }); }
-  return list;
+  // session.plus: extra sets added today with "+ Set" (entries, so 2 per set for left/right exercises); the program is unchanged
+  const pl = session.plus || {};
+  return list.map((it) => (pl[it.ex] ? { ...it, sets: it.sets + pl[it.ex] } : it));
 }
 
 // Close the session: copy each exercise's result to exercise.last

@@ -628,7 +628,8 @@ export const GUIDES = {
    "Squeeze your lats and brace your trunk at the bottom.",
    "Let the bar rise slowly until you feel a stretch under your armpits."
   ],
-  "mistakes": "bending the elbows into a pushdown; shrugging; rocking the whole body to move the weight"
+  "mistakes": "bending the elbows into a pushdown; shrugging; rocking the whole body to move the weight",
+  "extra": [["Feeling it in the triceps instead of the lats?", "That is the most common problem, and it means the elbows are bending or the weight is too heavy. Lighter weight first: a stack that is too heavy turns the move into a pushdown. Lock the elbow angle (slightly bent) and keep it the same all the way down; the hands travel in an arc, the elbows don't bend further. Start with the bar above your forehead, hinge forward about 30 degrees, and think \"push the bar toward your hips\" while pulling your upper arms down and back to your sides. At the bottom, pause 1 s and feel the muscles under your armpits tighten (put a hand there on a light set to check). Slow return, 3 s up, to the stretch under the armpits; if you feel nothing there, reduce the weight further. A rope or straight bar are both fine; a rope lets you finish with the hands beside your thighs, which often helps."]]
  },
  "db_lateral_lunge": {
   "cue": "Big step out to the side, sit back into that hip, other leg straight. Push back to the middle. Alternative to Slider Lateral Push. (Per side.)",

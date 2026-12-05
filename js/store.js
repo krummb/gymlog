@@ -231,6 +231,24 @@ function migrate(db) {
     db.bodyLog.sort((x, y) => x.date.localeCompare(y.date));
     db.progRev = Math.max(db.progRev || 0, 14);
   }
+  if ((db.progRev || 0) < 15) {
+    // 15 (2026-12-05, skating chat): full set counts from week 2 (only where still the week-1 value),
+    // S3 Z2 25 min, and the third Single-Leg RDL set per leg of 5 Dec that the app had no room for
+    const sk = db.programs.sk4;
+    const bump = (L, id, from, to, key = "sets") => {
+      const it = sk && sk.workouts[L] && sk.workouts[L].items.find((x) => x.ex === id);
+      if (it && it[key] === from) { it[key] = to; if (key === "min") it.max = to; }
+    };
+    bump("D", "skater_bound", 2, 3); bump("D", "slider_lateral_push", 2, 3); bump("D", "low_walk", 2, 3);
+    bump("D", "db_sl_rdl", 4, 6); bump("C", "cardio_z2", 1200, 1500, "min");
+    const ss = db.sessions["2026-12-05T08:26:36.175Z"], e = ss && ss.entries.db_sl_rdl;
+    if (e && e.sets.length === 4 && e.sets.every((x) => x.kg === 6 && x.reps === 8)) {
+      e.sets.push({ kg: 6, reps: 8, side: "L" }, { kg: 6, reps: 8, side: "R" });
+      const last = db.exercises.db_sl_rdl && db.exercises.db_sl_rdl.last;
+      if (last && last.date === ss.finishedAt && last.sets.length === 4) last.sets.push({ kg: 6, reps: 8 }, { kg: 6, reps: 8 });
+    }
+    db.progRev = Math.max(db.progRev || 0, 15);
+  }
   linkActive(db);
   return db;
 }

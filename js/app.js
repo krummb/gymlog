@@ -401,7 +401,7 @@ function detail() {
     <div class="panel">
       ${exhead(esc(ex.name), st.status === "skipped" ? "skipped" : finished ? "done" : `Set ${L.setNoOf(ex, setNo)} of ${L.setsOf(ex, item)}${sideOf(ex, setNo) ? " · " + sideOf(ex, setNo).toLowerCase() : ""}`, finished ? "" : planHtml(ex, item))}
       <div class="detail">
-        ${finished ? `<button class="btn" data-act="undo">Undo last</button>` : `
+        ${finished ? `<div class="logrow">${st.status === "done" ? `<button class="btn" data-act="plusset">+ Set <span class="of">(one more today)</span></button>` : ""}<button class="btn undo" data-act="undo">Undo last</button></div>` : `
           <div class="steppers">
             ${timed && (!ex.fixed || ex.noKg) ? "" : stepper("kg", "weight", kgVal, "var(--blue)")}
             ${stepper("reps", timed ? "seconds" : L.repCap(ex).toLowerCase(), repVal, "var(--green)")}
@@ -797,6 +797,13 @@ const act = {
     if (e.status === "skipped") e.status = "todo";
     else { e.sets.pop(); e.status = "todo"; }
     ui.draft = null; persist();
+  },
+  plusset: () => {
+    // one more set of this exercise today (did more than planned); the program is not changed
+    const s = ensureSession(); if (!s || !ui.active || ui.active === WARM) return;
+    const ex = db.exercises[ui.active], e = L.entryFor(s, ui.active);
+    s.plus = s.plus || {}; s.plus[ui.active] = (s.plus[ui.active] || 0) + L.grp(ex);
+    e.status = "todo"; ui.draft = null; persist();
   },
   skip: () => {
     if (!ui.active || ui.active === WARM) return "norender";
