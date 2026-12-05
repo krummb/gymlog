@@ -80,7 +80,10 @@ export function target(db, item) {
   if (item.kg != null && db.programs && db.programs[db.activeProgram] && db.programs[db.activeProgram].light) return { ...t, kg: item.kg, reps: item.max, first: false };
   // Timed (plank): no fixed range. First time start at item.min, afterwards beat your best by one step.
   if (ex.type === "timed" && ex.fixed) { t.reps = item.min; t.kg = (last && last.kg) || 0; t.first = false; return t; }
-  if (ex.type === "timed") { t.reps = last ? last.top + ex.step : item.min; t.dyn = true; return t; }
+  // settings.autoUp (Settings → Automatic progression, default Off since 0.27.0): when off the app never steps a target
+  // by itself; the PT's next.json target or a repeat of last time decides (skating chat item 10)
+  const auto = !!(db.settings && db.settings.autoUp);
+  if (ex.type === "timed") { t.reps = last ? last.top + (auto ? ex.step : 0) : item.min; t.dyn = true; return t; }
   if (!last) {
     t.kg = ex.type === "weight" ? 0 : null;
     if (ex.type !== "timed") t.reps = item.min;
@@ -91,7 +94,7 @@ export function target(db, item) {
   // (left and right may use different weights: compare within each side)
   const sameKg = ["L", "R", undefined].every((sd) => { const a = last.sets.filter((s) => s.side === sd); return a.every((s) => (s.kg || 0) === (a[0].kg || 0)); });
   const have = last.sets.reduce((n, x) => n + (grp(ex) > 1 && !x.side ? grp(ex) : 1), 0); // an old unsplit entry covers both sides
-  const allTop = sameKg && have >= item.sets && last.sets.every((s) => s.reps >= item.max);
+  const allTop = auto && sameKg && have >= item.sets && last.sets.every((s) => s.reps >= item.max);
   if (allTop) {
     if (ex.type === "timed") t.reps = last.top + ex.step;
     else if (ex.type === "weight" || (last.kg || 0) > 0) { t.kg = stepWeight(ex, last.kg || 0, 1); t.up = true; t.reps = item.min; }
@@ -102,9 +105,9 @@ export function target(db, item) {
   return t;
 }
 
-export function targetText(db, item) {
+export function targetText(db, item, t0) {
   const ex = db.exercises[item.ex];
-  const t = target(db, item);
+  const t = t0 || target(db, item);
   if (ex.type === "timed") return `${setsOf(ex, item)} × ${t.reps >= 120 ? Math.floor(t.reps / 60) + ":" + String(t.reps % 60).padStart(2, "0") : t.reps + " s"}${ex.fixed && t.kg ? " +" + fmtKg(t.kg) + "kg" : ""}`;
   const range = `${setsOf(ex, item)} × ${rangeText(ex, item, true)}`;
   if (t.first) return ex.type === "weight" ? `new · ${range}` : `BW · ${range}`;

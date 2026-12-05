@@ -63,7 +63,7 @@ function draftFor(item) {
   if (ui.draft && ui.draft.ex === item.ex) return ui.draft;
   const s = session();
   const st = L.itemState(s, item);
-  const t = L.target(db, item);
+  const t = ptTgt(item);
   const ex = db.exercises[item.ex], n = st.sets.length;
   // left/right: the right side starts from what you just logged for the left; the left side from the same side of the last set
   const prev = L.grp(ex) > 1 && ex.type !== "timed" && n % 2 === 0 ? st.sets[n - 2] : st.sets[n - 1];
@@ -175,7 +175,7 @@ function today() {
     const ex = db.exercises[it.ex];
     const st = L.itemState(s, it);
     const isActive = it.ex === ui.active;
-    let cls = "todo", ic = I.page("var(--ic-page2)"), info = L.targetText(db, it).replace(/ · /, " · ");
+    let cls = "todo", ic = I.page("var(--ic-page2)"), info = L.targetText(db, ptItem(it), ptTgt(it)).replace(/ · /, " · ");
     if (st.status === "done") {
       cls = "done"; ic = I.check;
       info = L.setsSummary(ex, st.sets, false);
@@ -205,8 +205,8 @@ function today() {
 }
 
 // "10 kg · aim 10 · range 8-10": what today's sets are aiming for, and the range they must stay inside
-function planParts(ex, item) {
-  const t = L.target(db, item);
+function planParts(ex, item0) {
+  const t = ptTgt(item0), item = ptItem(item0);
   if (ex.type === "timed") {
     if (ex.fixed && ex.noKg) return { a: dur(t.reps), b: "" };
     return { a: `${dur(t.reps)}${t.kg ? " +" + L.fmtKg(t.kg) + " " + L.unitOf(ex) : ""}`, b: ex.fixed ? "" : "beat your best" };
@@ -358,7 +358,7 @@ function detail() {
   const ex = db.exercises[item.ex];
   const s = session();
   const st = L.itemState(s, item);
-  const t = L.target(db, item);
+  const t = ptTgt(item), pitem = ptItem(item);
   const d = draftFor(item);
   const timed = ex.type === "timed";
   const setNo = st.sets.length + 1;
@@ -367,10 +367,10 @@ function detail() {
   const hand = L.perHand(ex) ? "/hand" : "";
   const tgt = timed
     ? (ex.fixed ? `Today: ${L.setsOf(ex, item)} × ${dur(t.reps)}${L.grp(ex) === 2 ? " per " + ex.per : L.grp(ex) === 4 ? " each direction" : ""}${t.kg ? " +" + L.fmtKg(t.kg) + " " + L.unitOf(ex) : ""}`
-      : t.first ? `First time: start at ${t.reps} s` : `Today: ${L.setsOf(ex, item)} × ${t.reps} s ↑`)
+      : t.first ? `First time: start at ${t.reps} s` : `Today: ${L.setsOf(ex, item)} × ${t.reps} s${db.settings.autoUp && !t.pt ? " ↑" : ""}`)
     : t.first
       ? (ex.type === "bodyweight" ? `First time: ${item.min === item.max ? item.min : item.min + "–" + item.max} ${ex.repUnit || "reps"} per set, ${prog().light ? "easy, 3–4 reps in reserve" : "stop about 1 rep before failure"}` : `First time: pick a weight that leaves 3–4 reps in reserve`)
-      : `Today: ${t.kg ? L.fmtKg(t.kg) + " " + L.unitOf(ex) + hand : "BW"} · ${L.setsOf(ex, item)} × ${L.rangeText(ex, item)}${t.up ? " ↑" : ""}`;
+      : `Today: ${t.kg ? L.fmtKg(t.kg) + " " + L.unitOf(ex) + hand : "BW"} · ${L.setsOf(ex, item)} × ${L.rangeText(ex, pitem)}${t.up ? " ↑" : ""}`;
 
   const logged = st.sets.map((x, i) => `<div class="logged">[x] Set ${L.setNoOf(ex, i + 1)}${L.grp(ex) > 1 ? " · " + sideOf(ex, i + 1).toLowerCase() : ""} · ${timed ? dur(x.reps) + (x.kg ? " +" + L.fmtKg(x.kg) + " " + L.unitOf(ex) : "") : (x.kg ? L.fmtKg(x.kg) + " " + L.unitOf(ex) : "BW") + " × " + x.reps + (ex.repUnit ? " " + ex.repUnit : "")}</div>`).join("");
 
@@ -479,6 +479,30 @@ function programs() {
   }).join("") + `<p class="small">Tap “rest” under a name to set the rest time for that exercise (it applies wherever the exercise is used; default is set in Settings). Tap reps to change the range, a step size to change it (one machine notch), or “scale” for machines with a weight stack. Timed exercises: “60s” is a fixed hold time (plank); “20s+” is a starting time, then the target is your last best + the step. SS = superset with the next row.</p>`;
 }
 
+// The PT target ("18 kg, 3 × 8-12", "bodyweight, 3 × 6-8", "2 × 35 s per side") decides today's weight, aim and range
+function ptParse(item) {
+  if (prog().light) return null;
+  const n = ptTarget(item.ex), ex = db.exercises[item.ex];
+  if (!n || !n.target || !ex) return null;
+  const tx = n.target, km = tx.match(/(\d+(?:[.,]\d+)?)\s*kg/), kg = km ? parseFloat(km[1].replace(",", ".")) : /bodyweight/i.test(tx) ? 0 : null;
+  if (ex.type === "timed") {
+    const m = tx.match(/(\d+)\s*[×x]\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*(s|min)\b/); if (!m) return null;
+    const f = m[4] === "min" ? 60 : 1;
+    return { kg, lo: +m[2] * f, hi: (m[3] ? +m[3] : +m[2]) * f, timed: true };
+  }
+  const m = tx.match(/(\d+)\s*[×x]\s*(\d+)(?:\s*[-–]\s*(\d+))?/); if (!m) return null;
+  return { kg, lo: +m[2], hi: m[3] ? +m[3] : +m[2] };
+}
+const ptItem = (item) => { const p = ptParse(item); return p && !p.timed ? { ...item, min: p.lo, max: p.hi } : item; };
+function ptTgt(item) {
+  const p = ptParse(item), t = L.target(db, ptItem(item));
+  if (!p) return t;
+  t.up = false; t.first = false; t.pt = true;
+  if (p.kg != null && (p.kg > 0 || ex0(item).type !== "weight")) t.kg = p.kg;
+  t.reps = p.timed ? p.hi : p.lo;
+  return t;
+}
+const ex0 = (item) => db.exercises[item.ex];
 function ptTarget(id) {
   const n = Sync.nextTargets(), t = n && n.targets && n.targets[id], ex = db.exercises[id];
   if (!t) return null;
@@ -501,9 +525,9 @@ function ptSame(tx, item, t) {
 function ptLine(item, t) {
   if (prog().light) return ""; // PT targets are for the training programs
   const n = ptTarget(item.ex); if (!n) return "";
-  const adv = ptAdvice(n.note), same = ptSame(n.target || "", { ...item, sets: L.setsOf(db.exercises[item.ex], item) }, t);
-  if (same && !adv) return "";
-  return "PT: " + [same ? "" : n.target, adv].filter(Boolean).join(" · ");
+  // the target itself now drives "Today" (tgt), so the line carries only the PT's note
+  const adv = ptAdvice(n.note);
+  return adv ? "PT: " + adv : "";
 }
 // Made-up short code from a program name: initials + 4 (four-day split), unique
 function progCode(name) {
@@ -593,6 +617,9 @@ function settings() {
     <div class="setlabel">Live timer beeps</div>
     <div class="seg">${[["off", "Off"], ["on", "On"]].map(([v, t]) => `<button class="btn ${(db.settings.beeps ? "on" : "off") === v ? "primary" : ""}" data-act="beeps" data-v="${v}">${t}</button>`).join("")}</div>
     <p class="small">The last 3 seconds flash: yellow before a hold starts, green before it ends.</p>
+    <div class="setlabel">Automatic progression</div>
+    <div class="seg">${[["off", "Off"], ["on", "On"]].map(([v, t]) => `<button class="btn ${(db.settings.autoUp ? "on" : "off") === v ? "primary" : ""}" data-act="autoup" data-v="${v}">${t}</button>`).join("")}</div>
+    <p class="small">Off: the PT's target sets today's weight and reps; without one, today repeats last time. On: without a PT target, the app adds weight (or seconds) once every set reached the top of the range.</p>
     <details class="bwdet" ${ui.bwopen ? "open" : ""}><summary class="setlabel">Body weight${(db.bodyLog || []).length ? ` · ${fmtBw(db.bodyLog[db.bodyLog.length - 1])}` : ""}</summary>
       <div class="frow"><label for="bw">Today (kg)</label><input id="bw" type="text" inputmode="decimal" placeholder="e.g. 63.4"><button class="btn" data-act="bwsave">Save</button></div>
       ${(db.bodyLog || []).slice(-8).reverse().map((b) => `<div class="small">${esc(b.date)} · ${esc(b.kg)} kg <button class="btn sq" data-act="bwdel" data-d="${esc(b.date)}" aria-label="Delete">×</button></div>`).join("")}
@@ -1008,6 +1035,7 @@ const act = {
   },
   premovenow: (_, el) => { db.workouts[el.dataset.l].items.splice(+el.dataset.i, 1); persist(); ui.dialog = null; },
   beeps: (v) => { db.settings.beeps = v === "on"; persist(); },
+  autoup: (v) => { db.settings.autoUp = v === "on"; ui.draft = null; persist(); },
   progswitch: (v) => {
     const open = L.openSession(db);
     if (open && Object.values(open.entries).some((e) => e.sets.length)) { cAlert(`Workout ${open.workout} is still open. Finish it first, then switch.`); return "norender"; }
