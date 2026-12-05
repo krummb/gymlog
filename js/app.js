@@ -462,8 +462,8 @@ function programs() {
         return `<div class="rrow ${bi % 2 ? "" : "alt"}"><span class="rno">${ix + 1}</span><span class="rnm">${esc(ex.name)}${it.ss ? '<i class="tag">SS</i>' : ""}</span>${k === 0 ? `<span class="rbtns"><button class="btn sq" data-act="pmove" data-l="${l}" data-i="${b[0]}" data-d="-1" ${bi === 0 ? "disabled" : ""} aria-label="Move up">▲</button><button class="btn sq" data-act="pmove" data-l="${l}" data-i="${b[0]}" data-d="1" ${bi === all.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button></span>` : `<span class="rbtns"></span>`}</div>`;
       }).join("")).join("")}
       <div class="status"><button class="btn primary" data-act="reorder" data-l="${l}">Done</button> <span class="small">A superset pair moves as one.</span></div></div>` : open ? `<div class="thead prog"><span>Exercise</span><span>Sets</span><span>Reps</span><span>Step</span><span></span></div>
-      ${w.items.map((it, i) => {
-        const ex = db.exercises[it.ex];
+      ${w.items.map((it0, i) => {
+        const it = L.dated(it0), ex = db.exercises[it.ex];
         const timed = ex.type === "timed";
         return `<div class="prow ${i % 2 ? "" : "alt"}"><span class="nmcell"><span class="nm">${esc(ex.name)}${it.ss ? '<i class="tag">SS</i>' : ""}${it.opt ? '<i class="tag">opt</i>' : ""}</span><button class="restbtn ${ex.rest ? "custom" : ""}" data-act="prest" data-ex="${it.ex}" aria-label="Rest time for ${esc(ex.name)}">rest ${fmtRest(L.restFor(db, ex))}</button></span>
           <span><button class="btn stepbtn" data-act="pedit" data-l="${l}" data-i="${i}" aria-label="Edit sets, reps and step">${L.setsOf(ex, it)}</button></span>
@@ -1106,7 +1106,7 @@ const act = {
   pedit: async (_, el) => {
     const it = db.workouts[el.dataset.l].items[+el.dataset.i], ex = db.exercises[it.ex], g = L.grp(ex), timed = ex.type === "timed";
     const fields = [{ id: "sets", label: "Sets", value: L.setsOf(ex, it), stepper: true, min: 1, max: 8 }];
-    if (timed) fields.push({ id: "reps", label: ex.fixed ? "Time" : "Start", value: it.min >= 120 ? fmtClock(it.min) : it.min, unit: "s or m,ss", inputmode: "decimal" });
+    if (timed) fields.push({ id: "reps", label: ex.fixed ? "Time" : "Start", value: L.dated(it).min >= 120 ? fmtClock(L.dated(it).min) : L.dated(it).min, unit: "s or m,ss", inputmode: "decimal" });
     else fields.push({ id: "reps", label: "Reps", value: it.min, pair: { id: "reps2", value: it.max === it.min ? "" : it.max, label: "max" }, inputmode: "numeric" });
     if (!ex.scale) fields.push({ id: "step", label: "Step", value: ex.step, unit: timed ? "s" : "kg", inputmode: "decimal" });
     const num = (v) => /^\s*\d+\s*$/.test(v);
@@ -1123,7 +1123,7 @@ const act = {
       } });
     if (!r) return "norender";
     it.sets = Math.min(8, Math.max(1, parseInt(r.sets, 10))) * g;
-    if (timed) { const n = parseRest(r.reps) || parseInt(r.reps, 10); it.min = n; it.max = n; }
+    if (timed) { const n = parseRest(r.reps) || parseInt(r.reps, 10); if (n !== L.dated(it).min) delete it.dated; it.min = n; it.max = n; }
     else { it.min = +r.reps; it.max = r.reps2.trim() === "" ? +r.reps : +r.reps2; }
     if (!ex.scale) ex.step = parseFloat(String(r.step).replace(",", "."));
     persist();

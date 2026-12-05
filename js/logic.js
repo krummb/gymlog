@@ -165,10 +165,19 @@ export function itemState(session, item) {
 // and today-only additions (session.extra) applied. The program itself is never changed by these.
 // Short version (w.short, from the PT): used when the session is marked short
 export const baseItems = (w, session) => (session && session.short && w.short && w.short.length ? w.short : w.items);
+// item.dated = [[YYYY-MM-DD, seconds], …]: a timed item whose duration follows the PT's weekly table (S3 Z2 by week);
+// the latest date on or before today wins. Editing the time in Programs removes the schedule.
+export const today = () => new Date().toLocaleDateString("sv-SE");
+export function dated(it) {
+  if (!it.dated) return it;
+  let v = null; const d = today();
+  for (const [day, sec] of it.dated) if (day <= d) v = sec;
+  return v == null ? it : { ...it, min: v, max: v };
+}
 export function sessionItems(w, session) {
-  if (!session || (!session.swaps && !session.extra && !session.short && !session.plus)) return w.items;
+  if (!session || (!session.swaps && !session.extra && !session.short && !session.plus)) return (session && session.short && w.short && w.short.length ? w.short : w.items).map(dated);
   const sw = session.swaps || {};
-  const list = [...baseItems(w, session).map((it) => (sw[it.ex] ? { ...it, ex: sw[it.ex], today: true } : it)), ...(session.extra || [])];
+  const list = [...baseItems(w, session).map(dated).map((it) => (sw[it.ex] ? { ...it, ex: sw[it.ex], today: true } : it)), ...(session.extra || [])];
   // exercises already logged that the short version leaves out stay in the list
   for (const it of w.items) { const ex = sw[it.ex] || it.ex; if (session.entries[ex] && !list.some((x) => x.ex === ex)) list.push({ ...it, ex }); }
   // session.plus: extra sets added today with "+ Set" (entries, so 2 per set for left/right exercises); the program is unchanged

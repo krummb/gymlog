@@ -249,6 +249,18 @@ function migrate(db) {
     }
     db.progRev = Math.max(db.progRev || 0, 15);
   }
+  if ((db.progRev || 0) < 16) {
+    // 16 (2026-12-05, skating chat item 8): Copenhagen (Short Lever) hold 15 -> 20 s (PT target; a fixed hold has one goal),
+    // S3 Z2 follows the weekly table: 30 min from 7 Dec, 35 from 14 Dec, 20 from 21 Dec (week 5)
+    const sk = db.programs.sk4;
+    if (sk) {
+      for (const w of [sk.workouts.B]) for (const it of [...(w.items || []), ...(w.short || [])])
+        if (it.ex === "copenhagen_short" && it.min === 15) { it.min = 20; it.max = 20; }
+      const z = sk.workouts.C && sk.workouts.C.items.find((x) => x.ex === "cardio_z2");
+      if (z) z.dated = [["2026-12-07", 1800], ["2026-12-14", 2100], ["2026-12-21", 1200]];
+    }
+    db.progRev = Math.max(db.progRev || 0, 16);
+  }
   linkActive(db);
   return db;
 }
