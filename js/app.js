@@ -486,7 +486,9 @@ function ptTarget(id) {
   return !last || last <= t.setOn ? t : null;
 }
 // PT advice without sentences that only repeat the last results (the "Last:" line shows those)
-const ptAdvice = (note) => (note || "").split(/(?<=\.)\s+(?=[A-Z])/).filter((s) => !/^(Reps were|Last logged|Typed start)\b/i.test(s.trim())).join(" ").trim();
+// Drop sentences that only restate last results; they read like today's target ("3 × 12 at 16 kg." when today is 18 kg × 8)
+const PAST = /^(Reps were|Last logged|Typed start)\b|^\d+\s*[×x]\s*\d+\+?\s+at\s+[\d.,]+\s*kg\.?$|^(All|Both) sets (hit )?\d+\+?(,\s*\d+)* at [\d.,]+\s*kg\.?$/i;
+const ptAdvice = (note) => (note || "").split(/(?<=\.)\s+(?=[A-Z0-9])/).filter((s) => !PAST.test(s.trim())).join(" ").trim();
 // Does the PT target ("40 kg, 3 × 5-8", "bodyweight, 4 × 3", "2 × 65-70 s") say the same as the app's own target?
 function ptSame(tx, item, t) {
   const kg = (tx.match(/(\d+(?:[.,]\d+)?)\s*kg/) || [])[1];
@@ -499,7 +501,7 @@ function ptSame(tx, item, t) {
 function ptLine(item, t) {
   if (prog().light) return ""; // PT targets are for the training programs
   const n = ptTarget(item.ex); if (!n) return "";
-  const adv = ptAdvice(n.note), same = ptSame(n.target || "", item, t);
+  const adv = ptAdvice(n.note), same = ptSame(n.target || "", { ...item, sets: L.setsOf(db.exercises[item.ex], item) }, t);
   if (same && !adv) return "";
   return "PT: " + [same ? "" : n.target, adv].filter(Boolean).join(" · ");
 }
