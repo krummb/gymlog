@@ -309,6 +309,10 @@ const mfieldsFor = (m) => { const set = MFIELDS_BY[m.type] || []; return [...set
 const AUTO_END = ["single_leg_balance", "copenhagen_short", "copenhagen_long", "side_plank", "hip_flexor_stretch", "neck_iso", "plank", "skating_crouch_hold", "cardio_4x4", "glute_bridge_hold", "figure4_stretch", "supine_hamstring", "calf_stretch", "childs_pose"];
 // timed holds that end by themselves at the goal (exercise.autoEnd overrides; dead hang, Z2 and the walk count up until Stop)
 const isAuto = (id) => { const e = db.exercises[id]; return !!e && e.type === "timed" && (e.autoEnd != null ? e.autoEnd : AUTO_END.includes(baseId(id))); };
+// 0.29.0: the logged time can be corrected by hand (easy cardio first; extend this list later)
+const canEditTime = (id) => ["cardio_z2"].includes(baseId(id));
+// "28:30", "28,30", "28.30" or plain seconds "1710" -> seconds (1 s .. 4 h), else 0
+const parseDur = (v) => { const m = String(v).trim().match(/^(?:(\d+)[:,.](\d{1,2})|(\d+))$/); if (!m) return 0; const n = m[3] != null ? +m[3] : +m[1] * 60 + +m[2]; return n >= 1 && n <= 14400 && (m[2] == null || +m[2] < 60) ? n : 0; };
 const isInterval = (id) => baseId(id) === "cardio_4x4"; // hard reps end by themselves; each rep gets its own machine-screen boxes
 const IFIELDS = [["dist", "Distance", "m"], ["pace", "Pace", "/500 m"], ["kcal", "Calories", "kcal"], ["rate", "Rate", "spm"]];
 function intervalBox(id, i, title) {
@@ -383,7 +387,7 @@ function detail() {
       ? (ex.type === "bodyweight" ? `First time: ${item.min === item.max ? item.min : item.min + "–" + item.max} ${ex.repUnit || "reps"} per set, ${prog().light ? "easy, 3–4 reps in reserve" : "stop about 1 rep before failure"}` : `First time: pick a weight that leaves 3–4 reps in reserve`)
       : `Today: ${t.kg ? L.fmtKg(t.kg) + " " + L.unitOf(ex) + hand : "BW"} · ${L.setsOf(ex, item)} × ${L.rangeText(ex, pitem)}${t.up ? " ↑" : ""}`;
 
-  const logged = st.sets.map((x, i) => `<div class="logged">[x] Set ${L.setNoOf(ex, i + 1)}${L.grp(ex) > 1 ? " · " + sideOf(ex, i + 1).toLowerCase() : ""} · ${timed ? dur(x.reps) + (x.kg ? " +" + L.fmtKg(x.kg) + " " + L.unitOf(ex) : "") : (x.kg ? L.fmtKg(x.kg) + " " + L.unitOf(ex) : "BW") + " × " + x.reps + (ex.repUnit ? " " + ex.repUnit : "")}</div>`).join("");
+  const logged = st.sets.map((x, i) => `<div class="logged${canEditTime(item.ex) ? " tedit" : ""}"${canEditTime(item.ex) ? ` data-act="edittime" data-ex="${item.ex}" data-v="${i}"` : ""}>[x] Set ${L.setNoOf(ex, i + 1)}${L.grp(ex) > 1 ? " · " + sideOf(ex, i + 1).toLowerCase() : ""} · ${timed ? dur(x.reps) + (x.kg ? " +" + L.fmtKg(x.kg) + " " + L.unitOf(ex) : "") : (x.kg ? L.fmtKg(x.kg) + " " + L.unitOf(ex) : "BW") + " × " + x.reps + (ex.repUnit ? " " + ex.repUnit : "")}${canEditTime(item.ex) ? ' <span class="small">✎ edit</span>' : ""}</div>`).join("");
 
   const stepper = (field, label, val, color) => `
     <div class="stepper"><div class="sr">
@@ -758,7 +762,7 @@ function liveView() {
   return `<div class="overlay live"><div class="win">
     <div class="title">${esc(ex.name)} · set ${setNo} of ${of}${sideTxt ? " · " + esc(sideTxt.toLowerCase()) : ""}<button class="x" data-act="liveclose" aria-label="Close">×</button></div>
     <div class="detail lbody">${main}
-      ${sets.length ? `<div class="lsets">${sets.map((x, i) => `Set ${L.setNoOf(ex, i + 1)}${L.grp(ex) > 1 ? " · " + sideOf(ex, i + 1).toLowerCase() : ""}: ${dur(x.reps)}${x.kg ? " +" + L.fmtKg(x.kg) + " " + L.unitOf(ex) : ""}`).join("<br>")}</div>` : ""}
+      ${sets.length ? `<div class="lsets">${sets.map((x, i) => canEditTime(lv.ex) ? `<button class="btn tedit" data-act="edittime" data-ex="${lv.ex}" data-v="${i}">Set ${L.setNoOf(ex, i + 1)}: ${dur(x.reps)} ✎</button>` : `Set ${L.setNoOf(ex, i + 1)}${L.grp(ex) > 1 ? " · " + sideOf(ex, i + 1).toLowerCase() : ""}: ${dur(x.reps)}${x.kg ? " +" + L.fmtKg(x.kg) + " " + L.unitOf(ex) : ""}`).join("<br>")}</div>` : ""}
     </div></div></div>`;
 }
 
@@ -833,6 +837,14 @@ const act = {
     // a finished cardio exercise stays on screen with its machine box open, to type in the screen numbers
     if (next && next !== item.ex && !(r.done && isMachine(item.ex))) setActive(next);
     if (r.p.sec) startRest(r.p.sec); else { ui.restEnd = null; tick(); }
+  },
+  edittime: async (v, el) => {
+    const id = el.dataset.ex, i = +v, s = session(), e = s && s.entries[id], x = e && e.sets[i]; if (!x) return "norender";
+    const r = await ask({ title: "Logged time", msg: `${esc(db.exercises[id].name)}, set ${i + 1}. Minutes and seconds (28:30 or 28,30) or seconds.`,
+      fields: [{ id: "t", label: "Time", value: fmtClock(x.reps), unit: "m:ss", inputmode: "decimal" }],
+      validate: (val) => (parseDur(val.t) ? "" : "Type a time like 28:30, 28,30 or 1710.") });
+    if (!r) return "norender";
+    x.reps = parseDur(r.t); persist();
   },
   undo: () => {
     const s = session(); if (!s) return;
