@@ -73,3 +73,7 @@ ol { margin:0; padding-left:20px; color:var(--sub); display:flex; flex-direction
 .btns { display:flex; gap:8px; }
 .btn { height:44px; padding:0 16px; background:var(--btn); border:1px solid var(--btnline); }
 .btn.pri { background:var(--sel); border-color:var(--selline); font-weight:700; }
+/* 0.30.1 alternating rows (Total Commander style), very subtle */
+:root { --zebra:#1C1F25; }
+.prow:nth-of-type(even), .ovr:nth-of-type(even), .erow:nth-of-type(even), .wrow:nth-of-type(even), .lrow:nth-of-type(even) { background:var(--zebra); }
+.prow.sel, .erow.sel, .wrow.sel, .lrow.sel { background:var(--sel); }
