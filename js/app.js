@@ -55,6 +55,8 @@ function firstOpenItem() {
 }
 
 function setActive(exId) {
+  // 0.28.0: leaving a finished cardio exercise folds its machine box again (it opened when the last set was logged)
+  if (ui.active && ui.active !== exId && ui.mopen[ui.active]) { const s0 = session(), e0 = s0 && s0.entries[ui.active]; if (e0 && e0.status !== "todo") ui.mopen[ui.active] = false; }
   ui.active = exId;
   ui.draft = null;
 }
@@ -267,7 +269,7 @@ function logSet(item, kg, reps) {
   if (L.splitSides(ex)) entry.side = e.sets.length % 2 === 0 ? "L" : "R";
   e.sets.push(entry);
   const done = e.sets.length >= item.sets;
-  if (done) e.status = "done";
+  if (done) { e.status = "done"; if (isMachine(item.ex)) ui.mopen[item.ex] = true; }
   persist();
   return { done, p };
 }
@@ -295,6 +297,15 @@ const baseId = (id) => String(id).split("#")[0]; // "cardio_z2#2" = a second rou
 const CARDIO = ["cardio_z2", "cardio_4x4", "backpack_walk"];
 const isMachine = (id) => baseId(id) === "cardio_z2" || baseId(id) === "cardio_4x4";
 const MFIELDS = [["dist", "Distance", "km"], ["kcal", "Calories", "kcal"], ["hr", "Avg heart rate", "bpm"], ["watts", "Avg watts", "W"], ["pace", "Avg pace", "/500 m"], ["rate", "Avg rate", "spm/rpm"], ["level", "Level / damper", ""]];
+// 0.28.0: each machine shows the fields the user actually fills in (from his logs), with its own units
+const ERG = [["dist", "Distance", "m"], ["pace", "Avg pace", "/500 m"], ["kcal", "Calories", "kcal"], ["hr", "Avg heart rate", "bpm"], ["rate", "Avg rate", "spm"]];
+const MFIELDS_BY = {
+  Bike: [["dist", "Distance", "km"], ["kcal", "Calories", "kcal"], ["hr", "Avg heart rate", "bpm"], ["rate", "Avg rate", "rpm"], ["level", "Level", ""]],
+  Row: ERG, SkiErg: ERG,
+  Assault: [["dist", "Distance", "km"], ["kcal", "Calories", "kcal"], ["hr", "Avg heart rate", "bpm"], ["rate", "Avg rate", "rpm"]],
+};
+// fields for a machine, plus any older field already filled in that the set leaves out (never hide saved data)
+const mfieldsFor = (m) => { const set = MFIELDS_BY[m.type] || []; return [...set, ...MFIELDS.filter(([f]) => m[f] && !set.some(([g]) => g === f))]; };
 const AUTO_END = ["single_leg_balance", "copenhagen_short", "copenhagen_long", "side_plank", "hip_flexor_stretch", "neck_iso", "plank", "skating_crouch_hold", "cardio_4x4", "glute_bridge_hold", "figure4_stretch", "supine_hamstring", "calf_stretch", "childs_pose"];
 // timed holds that end by themselves at the goal (exercise.autoEnd overrides; dead hang, Z2 and the walk count up until Stop)
 const isAuto = (id) => { const e = db.exercises[id]; return !!e && e.type === "timed" && (e.autoEnd != null ? e.autoEnd : AUTO_END.includes(baseId(id))); };
@@ -349,7 +360,7 @@ function machWrap(id, inner, s) {
 function machinePanel(id, s) {
   const m = (s && s.entries[id] && s.entries[id].machine) || {};
   return `<div class="mach">${machChips(m.type, "machex")}
-    <div class="mgrid">${MFIELDS.map(([f, l, u]) => `<label class="mf"><span>${l}${u ? " <i>" + u + "</i>" : ""}</span><input class="mi" data-ex="${id}" data-f="${f}" type="text" inputmode="${f === "pace" ? "text" : "decimal"}" value="${esc(m[f] || "")}"></label>`).join("")}</div></div>`;
+    ${m.type ? "" : '<p class="small">Pick the machine to fill in its screen.</p>'}<div class="mgrid">${mfieldsFor(m).map(([f, l, u]) => `<label class="mf"><span>${l}${u ? " <i>" + u + "</i>" : ""}</span><input class="mi" data-ex="${id}" data-f="${f}" type="text" inputmode="${f === "pace" ? "text" : "decimal"}" value="${esc(m[f] || "")}"></label>`).join("")}</div></div>`;
 }
 
 function detail() {
@@ -612,6 +623,8 @@ function settings() {
   return `<div class="panel"><div class="pathbar">▾ gym:\\settings</div><div class="detail">
     <div class="frow"><label for="rest">Rest between exercises (s)</label><input id="rest" type="number" inputmode="numeric" value="${db.settings.restSec}"></div>
     <p class="small">Used after the last set of an exercise, before the next one. Rest between sets is set per exercise (Programs, Exercises or the info sheet); exercises without one use this value too.</p>
+    <div class="frow"><label for="switchsec">Switch sides (s)</label><input id="switchsec" type="number" inputmode="numeric" value="${db.settings.switchSec || 5}"></div>
+    <p class="small">Get-ready time between left and right on per-leg and per-side holds (balance, Copenhagen, side plank, stretches). Never longer than the get-ready time set in the live timer.</p>
     <div class="setlabel">Appearance</div>
     <div class="seg">${MODES.map((m) => `<button class="btn ${(db.settings.mode || "auto") === m ? "primary" : ""}" data-act="mode" data-v="${m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join("")}</div>
     <div class="setlabel">Live timer beeps</div>
@@ -701,11 +714,11 @@ function liveStop(auto) {
   if (ui.draft && ui.draft.ex === lv.ex) ui.draft.kg = lv.kg;
   const r = logSet(item, lv.kg, held); if (!r) { liveClose(); render(); return; }
   lv.held = held;
-  if (r.done) { lv.phase = "done"; ui.restEnd = null; beep(660, 0.25); if (auto) render(); }
+  if (r.done) { if (isMachine(lv.ex)) ui.mopen[lv.ex] = true; lv.phase = "done"; ui.restEnd = null; beep(660, 0.25); if (auto) render(); }
   else {
     const ex = db.exercises[lv.ex], n = r.done ? 0 : L.itemState(session(), item).sets.length;
     // left then right back to back: no rest after the left side, straight to get-ready for the right
-    if (sideOf(ex, n) && n % 2 === 1 && ex.per !== "direction") { ui.restEnd = null; if (lv.prep) liveGo("prep", null, Date.now() + Math.min(3, lv.prep) * 1000); else liveGo("hold"); }
+    if (sideOf(ex, n) && n % 2 === 1 && ex.per !== "direction") { ui.restEnd = null; if (lv.prep) liveGo("prep", null, Date.now() + Math.min(db.settings.switchSec || 5, lv.prep) * 1000); else liveGo("hold"); }
     else { const sec = L.restFor(db, ex); startRest(sec); liveGo("rest", sec); }
   }
 }
@@ -817,7 +830,8 @@ const act = {
     const d = draftFor(item);
     const r = logSet(item, d.kg, d.reps); if (!r) return;
     const next = r.p.next && session() && L.itemState(session(), items().find((i) => i.ex === r.p.next)).status === "todo" ? r.p.next : firstOpenItem()?.ex;
-    if (next && next !== item.ex) setActive(next);
+    // a finished cardio exercise stays on screen with its machine box open, to type in the screen numbers
+    if (next && next !== item.ex && !(r.done && isMachine(item.ex))) setActive(next);
     if (r.p.sec) startRest(r.p.sec); else { ui.restEnd = null; tick(); }
   },
   undo: () => {
@@ -838,7 +852,7 @@ const act = {
     if (!ui.active || ui.active === WARM) return "norender";
     const s = ensureSession(); if (!s) return;
     const early = stopEarly();
-    const e = L.entryFor(s, ui.active); e.status = early ? "done" : "skipped"; persist();
+    const e = L.entryFor(s, ui.active); e.status = early ? "done" : "skipped"; ui.mopen[ui.active] = false; persist();
     const n = firstOpenItem(); setActive(n ? n.ex : ui.active);
   },
   swap: () => {
@@ -1113,6 +1127,7 @@ const act = {
   liveend: () => { // stop the exercise here, keep the sets done
     const lv = ui.live, s = session();
     if (s && s.entries[lv.ex] && s.entries[lv.ex].sets.length) { s.entries[lv.ex].status = "done"; persist(); }
+    ui.mopen[lv.ex] = false;
     liveClose(); const n = firstOpenItem(); setActive(n ? n.ex : lv.ex);
   },
   liveclose: async () => {
@@ -1257,6 +1272,7 @@ document.addEventListener("change", (e) => {
   if (t.id === "synctoken" && t.value.trim()) { Sync.setConfig({ token: t.value.trim(), err: null, hash: {}, pending: true }); t.value = ""; Sync.flush(db, true); }
   if (t.id === "progwarm") { const p = db.programs[db.activeProgram]; if (t.checked) delete p.noWarmup; else p.noWarmup = true; persist(); }
   if (t.id === "progrest") { const p = db.programs[db.activeProgram], n = parseInt(t.value, 10); if (n >= 0 && t.value !== "") p.restBetween = n; else delete p.restBetween; persist(); }
+  if (t.id === "switchsec") { const n = parseInt(t.value, 10); if (n >= 1 && n <= 30) { db.settings.switchSec = n; persist(); } }
   if (t.id === "rest") { const n = parseInt(t.value, 10); if (n > 0) { db.settings.restSec = n; persist(); } }
   if (t.id === "importfile" && t.files[0]) {
     t.files[0].text().then((txt) => {
