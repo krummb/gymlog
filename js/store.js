@@ -261,6 +261,18 @@ function migrate(db) {
     }
     db.progRev = Math.max(db.progRev || 0, 16);
   }
+  if ((db.progRev || 0) < 17) {
+    // 17 (2026-12-15, skating chat item 12): the 15 Dec S3 Z2 lost its timer (logged 585 s, ridden about 37 min on the bike);
+    // only if still 585 (the user may have fixed it by hand). Week 5 (21–27 Dec) runs the Short versions of SK4.
+    const ss = db.sessions["2026-12-15T13:07:02.875Z"], e = ss && ss.entries.cardio_z2;
+    if (e && e.sets.length === 1 && e.sets[0].reps === 585) {
+      e.sets[0].reps = 2220;
+      const last = db.exercises.cardio_z2 && db.exercises.cardio_z2.last;
+      if (last && last.sets && last.sets.length === 1 && last.sets[0].reps === 585) { last.sets[0].reps = 2220; last.top = 2220; }
+    }
+    if (db.programs.sk4 && !db.programs.sk4.shortDates) db.programs.sk4.shortDates = [["2026-12-21", "2026-12-27"]];
+    db.progRev = Math.max(db.progRev || 0, 17);
+  }
   linkActive(db);
   return db;
 }

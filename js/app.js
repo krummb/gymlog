@@ -47,6 +47,7 @@ const items = () => L.sessionItems(workout(), session() || (ui.short && workout(
 function pickLetter() {
   const open = L.openSession(db);
   ui.letter = open ? open.workout : L.nextLetter(db);
+  ui.short = shortToday();
 }
 
 function firstOpenItem() {
@@ -327,6 +328,8 @@ const fmtClock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2
 
 const hasShort = () => !!(workout().short && workout().short.length);
 const isShort = () => { const s = session(); return hasShort() && (s ? !!s.short : !!ui.short); };
+// program.shortDates = [[from, to], …] (YYYY-MM-DD, inclusive): the Short version is the default on those days (lighter week)
+const shortToday = () => { const p = prog(), d = L.today(); return !!(p && p.shortDates && p.shortDates.some(([a, b]) => d >= a && d <= b)); };
 // Full / Short switch (only when the PT has written a short version of this workout)
 function modeSwitch() {
   if (!hasShort()) return "";
@@ -678,9 +681,26 @@ function liveGo(phase, sec, endAt) {
   if (phase === "rest") lv.restSec = sec;
   if (phase === "prep") lv.end = endAt || lv.t + lv.prep * 1000;
   if (phase === "hold") { lv.goalHit = false; beep(1046, 0.35); }
-  render(); liveTick();
+  saveLive(); render(); liveTick();
 }
-function liveClose() { clearTimeout(liveT); wake(false); ui.live = null; }
+function liveClose() { clearTimeout(liveT); wake(false); ui.live = null; saveLive(); }
+// 0.31.0: the running live timer is kept on the device, so closing the app or a locked screen killing it
+// doesn't lose it: on the next open it comes back where it was (a hold keeps counting from its real start)
+const LIVEKEY = "gymlog.live.v1";
+function saveLive() {
+  try {
+    const lv = ui.live, s = L.openSession(db);
+    if (lv && lv.phase !== "setup" && s) localStorage.setItem(LIVEKEY, JSON.stringify({ ...lv, sid: s.id, letter: ui.letter }));
+    else localStorage.removeItem(LIVEKEY);
+  } catch (e) {}
+}
+function restoreLive() {
+  let v = null; try { v = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {}
+  const s = L.openSession(db);
+  if (!v || !s || s.id !== v.sid || (s.program || db.activeProgram) !== db.activeProgram || !db.exercises[v.ex]) { try { localStorage.removeItem(LIVEKEY); } catch (e) {} return; }
+  ui.letter = v.letter || s.workout; setActive(v.ex);
+  delete v.sid; delete v.letter; ui.live = v; wake(true);
+}
 function liveTick() {
   clearTimeout(liveT);
   const lv = ui.live; if (!lv) return;
@@ -798,7 +818,7 @@ function tick() {
 // ---------- actions ----------
 const act = {
   screen: (v) => { ui.screen = v; },
-  letter: (v) => { ui.letter = v; ui.short = false; setActive(null); },
+  letter: (v) => { ui.letter = v; ui.short = shortToday(); setActive(null); },
   wmode: (v) => {
     const s = session(), on = v === "short";
     if (s) { if (on) s.short = true; else delete s.short; persist(); } else ui.short = on;
@@ -1308,6 +1328,7 @@ Sync.setListener(() => { if (ui.screen === "settings" && !ui.dialog) render(); }
 addEventListener("online", () => { if (Sync.config().pending) Sync.flush(db); Sync.fetchNext().then((ch) => { if (ch) render(); }); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && Sync.config().pending) Sync.flush(db); });
 pickLetter();
+restoreLive();
 render();
 if (Sync.configured() && Sync.config().pending) Sync.flush(db);
 Sync.fetchNext().then((ch) => { if (ch) render(); });
