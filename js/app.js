@@ -172,8 +172,9 @@ function today() {
   const wInfo = warm ? wm + (wAt && s.warmSec ? `${wAt} · ${wMin}` : wMin) : warming ? wm + `${wAt} · running` : s?.warmEx || "bike / row";
   const wActive = ui.active === WARM;
   const wIc = wActive ? I.cur : warm ? I.check : I.page("var(--ic-page)");
-  const rows = noWarm() ? [] : [`<button class="row ${warm ? "done" : "todo"} ${wActive ? "active" : ""}" data-act="warmup">
-      <span class="ic">${wIc}</span><span>Warm-up 5–10 min</span><span>${wInfo}</span></button>`];
+  // 0.32.0: rows are { html, closed }; finished and skipped ones drop to the bottom so what's left is always on top
+  const rows = noWarm() ? [] : [{ closed: warm, html: `<button class="row ${warm ? "done" : "todo"} ${wActive ? "active" : ""} @ALT@" data-act="warmup">
+      <span class="ic">${wIc}</span><span>Warm-up 5–10 min</span><span>${wInfo}</span></button>` }];
   its.forEach((it, i) => {
     const ex = db.exercises[it.ex];
     const st = L.itemState(s, it);
@@ -185,8 +186,8 @@ function today() {
     } else if (st.status === "skipped") { cls = "skipped"; ic = I.skip; info = "skipped"; }
     if (st.status === "todo" && st.sets.length) { cls += " part"; ic = I.part; }
     if (isActive) { cls += " active"; if (st.status === "todo" && !st.sets.length) ic = I.cur; }
-    rows.push(`<button class="row ${cls} ${i % 2 ? "" : "alt"}" data-act="pick" data-v="${it.ex}">
-      <span class="ic">${ic}</span><span class="nm"><span class="nt">${esc(ex.name)}</span>${it.ss ? '<i class="tag">SS</i>' : ""}${it.opt ? '<i class="tag">opt</i>' : ""}${it.today ? '<i class="tag">today</i>' : ""}</span><span>${esc(info)}</span></button>`);
+    rows.push({ closed: st.status !== "todo", html: `<button class="row ${cls} @ALT@" data-act="pick" data-v="${it.ex}">
+      <span class="ic">${ic}</span><span class="nm"><span class="nt">${esc(ex.name)}</span>${it.ss ? '<i class="tag">SS</i>' : ""}${it.opt ? '<i class="tag">opt</i>' : ""}${it.today ? '<i class="tag">today</i>' : ""}</span><span>${esc(info)}</span></button>` });
   });
 
   const allClosed = doneCount === its.length;
@@ -201,7 +202,7 @@ function today() {
     <div class="pathbar">▾ <span>gym:\\${esc(w.name.replace(/\s+/g, ""))}\\*.*</span><span class="right">${isShort() ? '<b class="shorttag">short</b> · ' : ""}${L.sessionCountFor(db, ui.letter)} ${L.sessionCountFor(db, ui.letter) === 1 ? "session" : "sessions"} logged</span></div>
     <div class="panel">
       <div class="thead"><span></span><span>Name</span><span>Today</span></div>
-      ${rows.join("")}
+      ${[...rows.filter((r) => !r.closed), ...rows.filter((r) => r.closed)].map((r, i) => r.html.replace("@ALT@", i % 2 ? "" : "alt")).join("")}
       <div class="status">${doneCount} / ${its.length} exercises done${s ? "" : " · not started"}</div>
     </div>
     ${allClosed ? "" : fin}${modeRow}`;
