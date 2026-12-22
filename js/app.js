@@ -439,7 +439,8 @@ function detail() {
         </div>
         ${logged}
         ${isMachine(item.ex) ? machWrap(item.ex, machinePanel(item.ex, s) + (isInterval(item.ex) ? st.sets.map((_, i) => intervalBox(item.ex, i)).join("") : ""), s) : ""}
-        <div class="noterow"><label for="xnote">Note</label><input id="xnote" data-ex="${item.ex}" value="${esc(ex.note)}" placeholder="seat height, notch, how it felt…"></div>
+        ${todayRow(item.ex)}
+        <div class="noterow"><label for="xnote">Note</label><input id="xnote" data-ex="${item.ex}" value="${esc(ex.note)}" placeholder="seat height, notch…"></div>
         ${hint ? `<div class="hint">${esc(hint)}</div>` : ""}
       </div>
     </div>`;
@@ -777,7 +778,7 @@ function liveView() {
   else if (lv.phase === "rest") main = `${sideTxt ? `<div class="lside next">Next: ${esc(sideTxt.toLowerCase())}</div>` : ""}<div class="lphase rest">${ex.liveRest || "Rest"} · ${ex.live ? "interval" : "set"} ${setNo} of ${of} next</div><div class="lbig rest" id="livebig"></div>
       <div class="lsub">Last ${ex.live ? "interval" : "set"}: ${dur(lv.held)}${kgTxt}</div><button class="btn lbtn" data-act="liveskiprest">Start next set now</button><button class="btn lbtn" data-act="liveend">End ${esc(ex.name)} here</button>${isInterval(lv.ex) ? intervalBox(lv.ex, sets.length - 1, "Last interval") : ""}`;
   else main = `<div class="lphase over">All ${of} sets done</div><div class="lsub">${sets.map((x) => dur(x.reps)).join(" · ")}${kgTxt}</div>
-      ${isInterval(lv.ex) ? intervalBox(lv.ex, sets.length - 1, "Last interval") : ""}${isMachine(lv.ex) ? machWrap(lv.ex, machinePanel(lv.ex, L.openSession(db)), L.openSession(db)) : ""}
+      ${isInterval(lv.ex) ? intervalBox(lv.ex, sets.length - 1, "Last interval") : ""}${isMachine(lv.ex) ? machWrap(lv.ex, machinePanel(lv.ex, L.openSession(db)), L.openSession(db)) : ""}${todayRow(lv.ex)}
       <button class="btn primary lbtn" data-act="liveclose">Next exercise</button>`;
   return `<div class="overlay live"><div class="win">
     <div class="title">${esc(ex.name)} · set ${setNo} of ${of}${sideTxt ? " · " + esc(sideTxt.toLowerCase()) : ""}<button class="x" data-act="liveclose" aria-label="Close">×</button></div>
@@ -980,7 +981,7 @@ const act = {
       <div class="glbl">Alternatives</div>
       <div class="alts">${altHtml}</div>
       <div class="glbl">Note</div>
-      <textarea id="sh_note" data-ex="${id}" rows="3" placeholder="seat height, notch, how it felt…">${esc(ex.note)}</textarea>
+      <textarea id="sh_note" data-ex="${id}" rows="3" placeholder="seat height, notch…">${esc(ex.note)}</textarea>
       ${imgsHtml(ui.active)}
       <div class="gspace"></div>` };
   },
@@ -1281,6 +1282,18 @@ document.addEventListener("click", (e) => {
   else if (r !== "norender") render();
 });
 
+// 0.33.0: remark for this exercise in this session only (entry.note); goes to log.md for the PT, empty again next time.
+// "Note" below it is the permanent one (seat height …) and stays on the exercise.
+const todayRow = (id) => { const s = session(), e = s && s.entries[id]; return `<div class="noterow tdn"><label>Today</label><input class="tn" data-ex="${id}" aria-label="Note for today" value="${esc((e && e.note) || "")}" placeholder="for the PT: how it went, results…" autocomplete="off"></div>`; };
+function saveToday(t, make) {
+  const v = t.value.trim();
+  if (make && v && !session()) ui.cur = { fn: () => saveToday(t, true) }; // re-run after "Finish it" when another workout is open
+  const s = session() || (make && v ? ensureSession() : null); if (!s) return;
+  if (!v && !s.entries[t.dataset.ex]) return;
+  const e = L.entryFor(s, t.dataset.ex);
+  if (v) e.note = v; else delete e.note;
+  persist();
+}
 function saveSi(t) {
   const s = session(), st = s && s.entries[t.dataset.ex] && s.entries[t.dataset.ex].sets[+t.dataset.i]; if (!st) return;
   st.m = st.m || {};
@@ -1289,7 +1302,7 @@ function saveSi(t) {
   persist();
 }
 document.addEventListener("toggle", (e) => { const d = e.target; if (d.classList && d.classList.contains("bwdet")) ui.bwopen = d.open; if (d.classList && d.classList.contains("mdet")) ui.mopen[d.dataset.mid] = d.open; }, true);
-document.addEventListener("input", (e) => { if (e.target.classList && e.target.classList.contains("si")) saveSi(e.target); });
+document.addEventListener("input", (e) => { if (e.target.classList && e.target.classList.contains("si")) saveSi(e.target); if (e.target.classList && e.target.classList.contains("tn")) saveToday(e.target); });
 document.addEventListener("change", (e) => {
   const t = e.target;
   if (t.id === "ex_type") {
@@ -1308,6 +1321,7 @@ document.addEventListener("change", (e) => {
     persist(); act.guide(); render();
   }
   if (t.classList.contains("si")) saveSi(t);
+  if (t.classList.contains("tn")) saveToday(t, true);
   if (t.classList.contains("mi")) {
     const s = ensureSession(); if (!s) return;
     const e = L.entryFor(s, t.dataset.ex);

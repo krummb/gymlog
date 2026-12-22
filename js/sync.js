@@ -35,7 +35,7 @@ function setsText(ex, sets) {
 }
 
 export function buildLog(db) {
-  const L = [`# GymLog results`, ``, `Generated ${new Date().toISOString()} · kg · weights for dumbbells are per hand · reps listed per set in order · per-leg/side exercises listed L, R in order (L/R labels where logged separately)`, ``];
+  const L = [`# GymLog results`, ``, `Generated ${new Date().toISOString()} · kg · weights for dumbbells are per hand · reps listed per set in order · per-leg/side exercises listed L, R in order (L/R labels where logged separately) · note: = the user's own remark on that exercise that day`, ``];
   if ((db.bodyLog || []).length) L.push(`## Body weight`, ``, ...db.bodyLog.slice().reverse().map((b) => `- ${b.date}: ${b.kg} kg`), ``);
   L.push(`## Current exercise weights`, ``);
   for (const e of Object.values(db.exercises)) {
@@ -60,7 +60,7 @@ export function buildLog(db) {
       const m = en.machine && Object.keys(en.machine).length ? en.machine : null;
       const mt = m ? " · machine: " + [m.type, m.dist && m.dist + (m.type === "Row" || m.type === "SkiErg" ? " m" : " km"), m.kcal && m.kcal + " kcal", m.hr && "avg HR " + m.hr, m.watts && "avg " + m.watts + " W", m.pace && m.pace + "/500 m", m.rate && "rate " + m.rate, m.level && "level " + m.level].filter(Boolean).join(", ") : "";
       const iv = (en.sets || []).map((x, i) => x.m ? `${i + 1}) ` + [x.m.dist && x.m.dist + " m", x.m.pace && x.m.pace + "/500 m", x.m.kcal && x.m.kcal + " kcal", x.m.rate && "rate " + x.m.rate].filter(Boolean).join(", ") : "").filter(Boolean);
-      L.push(`- ${ex.name}: ${body}${mt}${iv.length ? " · per interval: " + iv.join("; ") : ""}`);
+      L.push(`- ${ex.name}: ${body}${mt}${iv.length ? " · per interval: " + iv.join("; ") : ""}${en.note ? ` · note: "${String(en.note).replace(/\s+/g, " ")}"` : ""}`);
     }
     L.push(``);
   }

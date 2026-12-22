@@ -57,6 +57,9 @@ button, input { font:inherit; color:inherit; }
 .cue { color:var(--purple); margin-top:2px; }
 .noterow { display:flex; align-items:center; gap:6px; }
 .noterow label { font-weight:bold; color:var(--amber); flex:none; min-width:32px; }
+.noterow.tdn label { color:var(--teal); }
+.noterow label { min-width:42px; }
+.overlay.live .tdn { width:100%; margin:8px 0; text-align:left; }
 .noterow input { flex:1; min-width:0; height:28px; padding:0 6px; border:1px solid var(--line); background:var(--note-bg); color:var(--txt); }
 .logged { color:var(--green); font-family:"Courier New", monospace; }
 .setlabel { font-weight:bold; }

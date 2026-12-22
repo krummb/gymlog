@@ -65,7 +65,7 @@ const itemsNow = (p, w) => (isShort(p, w) ? w.short : w.items);
 const planOf = (id, it) => { const t = ptText(id, it); if (t) return t; const ex = exOf(id); return `${L.setsOf(ex, it)} × ${repsOf(ex, it)}`; };
 function history(id, n = 5) {
   const out = [];
-  for (const s of finished()) { const e = s.entries && s.entries[id]; if (e && e.sets && e.sets.length) out.push({ day: fmtDay(s.startedAt), txt: L.setsSummary(exOf(id), e.sets) }); if (out.length >= n) break; }
+  for (const s of finished()) { const e = s.entries && s.entries[id]; if (e && e.sets && e.sets.length) out.push({ day: fmtDay(s.startedAt), txt: L.setsSummary(exOf(id), e.sets), note: e.note }); if (out.length >= n) break; }
   return out;
 }
 
@@ -125,7 +125,7 @@ function detail(id) {
       <div><small>Weight</small><b class="y">${ex.type === "timed" ? "timed" : ex.scale ? "rack scale" : ex.step ? "step " + L.fmtKg(ex.step) + " kg" : "bodyweight"}</b></div>
       <div><small>Alternatives</small><b>${alts.length ? alts.map((a) => `<button class="lnk" data-act="openex" data-v="${a}">${esc(exOf(a).name)}</button>`).join(" · ") : "—"}</b></div>
     </div>
-    <h2>Last ${h.length || ""} sessions</h2>${h.length ? `<div class="hist">${h.map((x) => `<span class="g">${x.day}</span><span class="gr">${esc(x.txt)}</span>`).join("")}</div>` : `<p class="g">Not logged yet.</p>`}
+    <h2>Last ${h.length || ""} sessions</h2>${h.length ? `<div class="hist">${h.map((x) => `<span class="g">${x.day}</span><span class="gr">${esc(x.txt)}${x.note ? `<br><span class="tl">${esc(x.note)}</span>` : ""}</span>`).join("")}</div>` : `<p class="g">Not logged yet.</p>`}
   </div><div class="dside">
     <div class="pic"><img src="img/${baseId(id)}-1.webp" alt="" onerror="this.parentNode.classList.add('none')"><span>No picture</span></div>
     <img class="pic2" src="img/${baseId(id)}-2.webp" alt="" onerror="this.remove()">
