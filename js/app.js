@@ -329,8 +329,7 @@ const fmtClock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2
 
 const hasShort = () => !!(workout().short && workout().short.length);
 const isShort = () => { const s = session(); return hasShort() && (s ? !!s.short : !!ui.short); };
-// program.shortDates = [[from, to], …] (YYYY-MM-DD, inclusive): the Short version is the default on those days (lighter week)
-const shortToday = () => { const p = prog(), d = L.today(); return !!(p && p.shortDates && p.shortDates.some(([a, b]) => d >= a && d <= b)); };
+const shortToday = () => L.shortDay(prog());
 // Full / Short switch (only when the PT has written a short version of this workout)
 function modeSwitch() {
   if (!hasShort()) return "";
@@ -793,8 +792,22 @@ function startRest(sec = L.restBetween(db)) {
   ui.restEnd = Date.now() + sec * 1000;
   tick();
 }
+// The countdown is kept on the device too, so it survives iOS closing the app in the background
+const RESTKEY = "gymlog.rest.v1";
+let restSaved = null;
+function saveRest() {
+  if (ui.restEnd === restSaved) return;
+  restSaved = ui.restEnd;
+  try { if (restSaved) localStorage.setItem(RESTKEY, String(restSaved)); else localStorage.removeItem(RESTKEY); } catch (e) {}
+}
+function restoreRest() {
+  let v = 0; try { v = +localStorage.getItem(RESTKEY); } catch (e) {}
+  if (v > Date.now()) ui.restEnd = restSaved = v;
+  else try { localStorage.removeItem(RESTKEY); } catch (e) {}
+}
 function tick() {
   clearTimeout(timerId);
+  saveRest();
   const el = $("#restclock");
   if (!el) return;
   const now = Date.now();
@@ -806,7 +819,7 @@ function tick() {
   let text = "", over = false;
   if (ui.restEnd) {
     const left = Math.ceil((ui.restEnd - now) / 1000);
-    if (left <= 0) { ui.restEnd = null; ui.overUntil = now + 4000; if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+    if (left <= 0) { ui.restEnd = null; saveRest(); ui.overUntil = now + 4000; if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
     else text = "Rest " + fmtRest(left);
   }
   if (!text && ui.overUntil > now) { text = "REST OVER"; over = true; }
@@ -1056,7 +1069,9 @@ const act = {
   },
   exdelnow: (_, el) => {
     const id = el.dataset.ex;
-    for (const w of Object.values(db.workouts)) w.items = w.items.filter((i) => i.ex !== id);
+    const open = L.openSession(db);
+    if (open && open.entries[id] && open.entries[id].sets.length) { ui.dialog = null; cAlert("It has sets logged in the workout that is open now. Finish that workout first, then delete it."); return; }
+    L.dropExercise(db, id);
     delete db.exercises[id]; if (ui.active === id) setActive(null);
     persist(); ui.dialog = null;
   },
@@ -1330,6 +1345,7 @@ addEventListener("online", () => { if (Sync.config().pending) Sync.flush(db); Sy
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && Sync.config().pending) Sync.flush(db); });
 pickLetter();
 restoreLive();
+restoreRest();
 render();
 if (Sync.configured() && Sync.config().pending) Sync.flush(db);
 Sync.fetchNext().then((ch) => { if (ch) render(); });

@@ -58,7 +58,7 @@ export function buildLog(db) {
       if (!ex) continue;
       const body = en.status === "skipped" ? "skipped" : setsText(ex, en.sets || []);
       const m = en.machine && Object.keys(en.machine).length ? en.machine : null;
-      const mt = m ? " · machine: " + [m.type, m.dist && m.dist + " km", m.kcal && m.kcal + " kcal", m.hr && "avg HR " + m.hr, m.watts && "avg " + m.watts + " W", m.pace && m.pace + "/500 m", m.rate && "rate " + m.rate, m.level && "level " + m.level].filter(Boolean).join(", ") : "";
+      const mt = m ? " · machine: " + [m.type, m.dist && m.dist + (m.type === "Row" || m.type === "SkiErg" ? " m" : " km"), m.kcal && m.kcal + " kcal", m.hr && "avg HR " + m.hr, m.watts && "avg " + m.watts + " W", m.pace && m.pace + "/500 m", m.rate && "rate " + m.rate, m.level && "level " + m.level].filter(Boolean).join(", ") : "";
       const iv = (en.sets || []).map((x, i) => x.m ? `${i + 1}) ` + [x.m.dist && x.m.dist + " m", x.m.pace && x.m.pace + "/500 m", x.m.kcal && x.m.kcal + " kcal", x.m.rate && "rate " + x.m.rate].filter(Boolean).join(", ") : "").filter(Boolean);
       L.push(`- ${ex.name}: ${body}${mt}${iv.length ? " · per interval: " + iv.join("; ") : ""}`);
     }

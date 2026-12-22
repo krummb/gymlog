@@ -273,6 +273,20 @@ function migrate(db) {
     if (db.programs.sk4 && !db.programs.sk4.shortDates) db.programs.sk4.shortDates = [["2026-12-21", "2026-12-27"]];
     db.progRev = Math.max(db.progRev || 0, 17);
   }
+  if ((db.progRev || 0) < 18) {
+    // 18 (2026-12-22, audit): "Last:" kept no left/right; take the sides back from the session it came from.
+    // Also drop program lines whose exercise no longer exists (deleting a custom one only cleaned the active program)
+    for (const [id, e] of Object.entries(db.exercises)) {
+      const l = e.last; if (!l || l.baseline || !l.sets || l.sets.some((x) => x.side)) continue;
+      const s = Object.values(db.sessions || {}).find((x) => x.finishedAt === l.date), en = s && s.entries[id];
+      if (en && en.sets.length === l.sets.length) l.sets.forEach((x, i) => { if (en.sets[i].side) x.side = en.sets[i].side; });
+    }
+    const known = (i) => !!db.exercises[i.ex];
+    for (const p of Object.values(db.programs || {})) for (const w of Object.values(p.workouts || {})) {
+      w.items = w.items.filter(known); if (w.short) w.short = w.short.filter(known);
+    }
+    db.progRev = Math.max(db.progRev || 0, 18);
+  }
   linkActive(db);
   return db;
 }

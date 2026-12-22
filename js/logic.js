@@ -171,6 +171,8 @@ export const baseItems = (w, session) => (session && session.short && w.short &&
 // item.dated = [[YYYY-MM-DD, seconds], …]: a timed item whose duration follows the PT's weekly table (S3 Z2 by week);
 // the latest date on or before today wins. Editing the time in Programs removes the schedule.
 export const today = () => new Date().toLocaleDateString("sv-SE");
+// program.shortDates = [[from, to], …] (YYYY-MM-DD, inclusive): the Short version is the default on those days (lighter week)
+export const shortDay = (p) => { const d = today(); return !!(p && p.shortDates && p.shortDates.some(([a, b]) => d >= a && d <= b)); };
 export function dated(it) {
   if (!it.dated) return it;
   let v = null; const d = today();
@@ -188,6 +190,9 @@ export function sessionItems(w, session) {
   return list.map((it) => (pl[it.ex] ? { ...it, sets: it.sets + pl[it.ex] } : it));
 }
 
+// One set as kept in exercise.last (left/right kept, so "Last:" shows pairs)
+export const lastSet = (s) => ({ kg: s.kg, reps: s.reps, ...(s.side ? { side: s.side } : {}) });
+
 // Close the session: copy each exercise's result to exercise.last
 export function finishSession(db, session) {
   session.finishedAt = new Date().toISOString();
@@ -200,8 +205,20 @@ export function finishSession(db, session) {
     const ex = db.exercises[item.ex];
     if (ex.alias) continue; // an extra round of cardio doesn't change the exercise's last
     const kg = e.sets[e.sets.length - 1].kg;
-    ex.last = { date: session.finishedAt, kg, sets: e.sets.map((s) => ({ kg: s.kg, reps: s.reps })), top: Math.max(...e.sets.map((s) => s.reps)) };
+    ex.last = { date: session.finishedAt, kg, sets: e.sets.map(lastSet), top: Math.max(...e.sets.map((s) => s.reps)) };
   }
+}
+
+// Take an exercise out of every program (full and short lists) and out of the open session
+export function dropExercise(db, id) {
+  const gone = (i) => i.ex !== id;
+  for (const w of [...Object.values(db.programs || {}).flatMap((p) => Object.values(p.workouts || {})), ...Object.values(db.workouts || {})]) {
+    w.items = w.items.filter(gone); if (w.short) w.short = w.short.filter(gone);
+  }
+  const s = openSession(db); if (!s) return;
+  if (s.extra) s.extra = s.extra.filter(gone);
+  for (const [from, to] of Object.entries(s.swaps || {})) if (from === id || to === id) delete s.swaps[from];
+  delete s.entries[id];
 }
 
 // Set the "current weight" by hand (typed in Settings). Today's target starts from it.

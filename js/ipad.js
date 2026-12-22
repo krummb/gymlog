@@ -51,12 +51,18 @@ const exOf = (id) => db.exercises[id] || { name: id, type: "weight" };
 const finished = () => Object.values(db.sessions || {}).filter((s) => s.finishedAt).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 const lastOfWorkout = (pid, l) => finished().find((s) => (s.program || db.activeProgram) === pid && s.workout === l);
 const nextOf = (p) => { const done = finished().filter((s) => (s.program || db.activeProgram) === (ui.prog || db.activeProgram)); const ls = letters(p); const last = done[0]; return last ? ls[(ls.indexOf(last.workout) + 1) % ls.length] : ls[0]; };
-const pt = (id) => { const t = next && next.targets && next.targets[baseId(id)]; return t || null; };
+// PT targets are for the training programs, not the light ones (same as the phone)
+const pt = (id) => { if (prog().light) return null; const t = next && next.targets && next.targets[baseId(id)]; return t || null; };
 const catOf = (id) => { const c = exOf(id).cat || CATS[baseId(id)]; return CAT_ORDER.includes(c) ? c : "Other"; };
 const inProg = (id) => { const p = prog(); return letters(p).filter((l) => p.workouts[l].items.some((i) => i.ex === id)); };
 const repsOf = (ex, it) => { const d = L.dated(it); return ex.type === "timed" ? dur(d.min) + (ex.per === "leg" || ex.per === "side" ? "/" + ex.per : "") : L.rangeText(ex, d, true); };
 const stepOf = (ex) => (ex.type === "timed" || ex.type === "bodyweight" && !ex.step ? "—" : ex.scale ? "scale" : L.fmtKg(ex.step));
-const planOf = (id, it) => { const t = pt(id); if (t) return t.target; const ex = exOf(id); return `${L.setsOf(ex, it)} × ${repsOf(ex, it)}`; };
+// The PT text with this list's own set count (the short version has fewer sets), like the phone
+const ptText = (id, it) => { const t = pt(id); return t ? t.target.replace(/\d+(?=\s*[×x]\s*\d)/, L.setsOf(exOf(id), it)) : ""; };
+// This week's list of a workout: Short in the PT's lighter week
+const isShort = (p, w) => L.shortDay(p) && !!(w.short && w.short.length);
+const itemsNow = (p, w) => (isShort(p, w) ? w.short : w.items);
+const planOf = (id, it) => { const t = ptText(id, it); if (t) return t; const ex = exOf(id); return `${L.setsOf(ex, it)} × ${repsOf(ex, it)}`; };
 function history(id, n = 5) {
   const out = [];
   for (const s of finished()) { const e = s.entries && s.entries[id]; if (e && e.sets && e.sets.length) out.push({ day: fmtDay(s.startedAt), txt: L.setsSummary(exOf(id), e.sets) }); if (out.length >= n) break; }
@@ -70,26 +76,26 @@ function overview() {
     const w = p.workouts[l], last = lastOfWorkout(ui.prog || db.activeProgram, l);
     const cls = l === nx ? "nx" : last ? "dn" : "";
     return `<section class="col ${cls}"><button class="colh" data-act="openw" data-v="${l}"><b><i>${l}</i> ${esc(w.name)}</b>
-      <small>${w.items.length} exercises · ${last ? "last " + fmtDay(last.startedAt) : "not done yet"}${l === nx ? " · next" : ""}</small></button>
-      ${w.items.map((it) => `<button class="ovr" data-act="openex" data-v="${it.ex}"><span>${esc(exOf(it.ex).name)}${it.opt ? ' <em>opt</em>' : ""}</span><small>${esc(planOf(it.ex, it))}</small></button>`).join("")}</section>`;
+      <small>${isShort(p, w) ? "Short · " : ""}${itemsNow(p, w).length} exercises · ${last ? "last " + fmtDay(last.startedAt) : "not done yet"}${l === nx ? " · next" : ""}</small></button>
+      ${itemsNow(p, w).map((it) => `<button class="ovr" data-act="openex" data-v="${it.ex}"><span>${esc(exOf(it.ex).name)}${it.opt ? ' <em>opt</em>' : ""}</span><small>${esc(planOf(it.ex, it))}</small></button>`).join("")}</section>`;
   }).join("")}</div>`;
 }
 
 function programs() {
   const p = prog(), pid = ui.prog || db.activeProgram, ls = letters(p);
   const l = ls.includes(ui.letter) ? ui.letter : nextOf(p), w = p.workouts[l];
-  const rows = (items) => items.map((it, i) => { const ex = exOf(it.ex), t = pt(it.ex);
-    return `<button class="prow" data-act="openex" data-v="${it.ex}"><span class="g">${i + 1}</span><b>${esc(ex.name)}${it.opt ? " <em>opt</em>" : ""}${it.ss ? " <em>SS</em>" : ""}</b><span class="y">${L.setsOf(ex, it)}</span><span class="gr">${repsOf(ex, it)}</span><span class="y">${stepOf(ex)}</span><span class="am">${clock(L.restFor(db, ex))}</span><span class="tl">${t ? esc(t.target) : ""}</span></button>`; }).join("");
+  const rows = (items) => items.map((it, i) => { const ex = exOf(it.ex);
+    return `<button class="prow" data-act="openex" data-v="${it.ex}"><span class="g">${i + 1}</span><b>${esc(ex.name)}${it.opt ? " <em>opt</em>" : ""}${it.ss ? " <em>SS</em>" : ""}</b><span class="y">${L.setsOf(ex, it)}</span><span class="gr">${repsOf(ex, it)}</span><span class="y">${stepOf(ex)}</span><span class="am">${clock(L.restFor(db, ex))}</span><span class="tl">${esc(ptText(it.ex, it))}</span></button>`; }).join("");
   const head = `<div class="phead"><span>#</span><span>Exercise</span><span>Sets</span><span>Reps</span><span>Step</span><span>Rest</span><span>PT next</span></div>`;
   return `<div class="two">
     <aside class="left">
       <div class="box"><div class="path">gym:\\programs\\*.*</div>${progs().map(([id, q]) => `<button class="lrow ${id === pid ? "sel" : ""}" data-act="prog" data-v="${id}"><i>${esc(q.code || id)}</i><span>${esc(q.name)}</span><small>${finished().filter((s) => (s.program || db.activeProgram) === id).length}${id === db.activeProgram ? " · active" : ""}</small></button>`).join("")}</div>
       <div class="box grow"><div class="path">gym:\\${esc(p.code || pid)}\\*.*</div>${ls.map((x) => { const last = lastOfWorkout(pid, x);
-        return `<button class="wrow ${x === l ? "sel" : ""} ${x === nextOf(p) ? "nx" : last ? "dn" : ""}" data-act="openw" data-v="${x}"><i>${x}</i><span><b>${esc(p.workouts[x].name)}</b><small>${p.workouts[x].items.length} ex · ${last ? "last " + fmtDay(last.startedAt) : "not done yet"}${x === nextOf(p) ? " · next" : ""}</small></span></button>`; }).join("")}</div>
+        return `<button class="wrow ${x === l ? "sel" : ""} ${x === nextOf(p) ? "nx" : last ? "dn" : ""}" data-act="openw" data-v="${x}"><i>${x}</i><span><b>${esc(p.workouts[x].name)}</b><small>${isShort(p, p.workouts[x]) ? "Short · " : ""}${itemsNow(p, p.workouts[x]).length} ex · ${last ? "last " + fmtDay(last.startedAt) : "not done yet"}${x === nextOf(p) ? " · next" : ""}</small></span></button>`; }).join("")}</div>
     </aside>
-    <div class="box right"><div class="path"><span>gym:\\${esc(p.code || pid)}\\wo-${l}\\*.* · ${w.items.length} exercises · rest between exercises ${clock(p.restBetween ?? db.settings.restSec)}</span>${w.short && w.short.length ? `<span class="y">Full · ${w.items.length} | Short · ${w.short.length}</span>` : ""}</div>
+    <div class="box right"><div class="path"><span>gym:\\${esc(p.code || pid)}\\wo-${l}\\*.* · ${w.items.length} exercises · rest between exercises ${clock(p.restBetween ?? db.settings.restSec)}</span>${w.short && w.short.length ? `<span class="y">Full · ${w.items.length} | Short · ${w.short.length}${isShort(p, w) ? " (this week)" : ""}</span>` : ""}</div>
       ${head}${rows(w.items)}
-      ${w.short && w.short.length ? `<div class="sub">Short version</div>${head}${rows(w.short)}` : ""}
+      ${w.short && w.short.length ? `<div class="sub">Short version${isShort(p, w) ? " · this week" : ""}</div>${head}${rows(w.short)}` : ""}
     </div></div>`;
 }
 
