@@ -11,17 +11,19 @@ class S:
 def ik(a,b,l1,l2,pole):
     d=b-a;D=min(np.linalg.norm(d),(l1+l2)*.9995);u=nz(d);x=(l1*l1-l2*l2+D*D)/(2*D);h=math.sqrt(max(0,l1*l1-x*x))
     n=pole-u*pole.dot(u);n=nz(n);return a+u*x+n*h,n
-def hand(s,wr,hd,pn,cu,q):
-    sd=np.cross(hd,pn)*q   # thumb side
+def hand(s,wr,hd,pn,cu,q,sp=None,th=None):
+    sd=-np.cross(hd,pn)*q;tips=[]   # sd = thumb side; sp = sideways angle per finger (little finger first)
     for o in(-.024,-.008,.008,.024):s.cone(wr+hd*.012+sd*o*.6,wr+hd*.088+sd*o,.0145,.0125,.006)
-    for o,l in((-.027,.8),(-.009,.95),(.009,1.),(.027,.92)):
-        p=wr+hd*.092+sd*o;a=0
+    for i,(o,l) in enumerate(((-.027,.8),(-.009,.95),(.009,1.),(.027,.92))):
+        p=wr+hd*.092+sd*o;a=0;g=math.radians(sp[i]) if sp else 0;hf=hd*math.cos(g)+sd*math.sin(g)
         for L,r1,r2,k in((.044,.0115,.0105,1.),(.028,.0105,.0095,1.15),(.022,.0095,.008,.8)):
-            a+=cu*math.radians(82)*k;e=p+(hd*math.cos(a)+pn*math.sin(a))*L*l;s.cone(p,e,r1,r2,.0015);p=e
+            a+=cu*math.radians(82)*k;e=p+(hf*math.cos(a)+pn*math.sin(a))*L*l;s.cone(p,e,r1,r2,.0015);p=e
+        tips.append(p)
     a=wr+hd*.025+sd*.024+pn*.006;b=a+nz(hd*.7+sd*(.75-.5*cu)+pn*(.35+.5*cu))*.045;c=b+nz(hd*(.95-.2*cu)-sd*.5*cu+pn*.65*cu)*.036
-    s.cone(a,b,.017,.012,.006);s.cone(b,c,.012,.0095,.002)
+    if th is not None:b=a+nz(hd*th[0]+sd*th[1]+pn*th[2])*.048;c=b+nz(hd*th[3]+sd*th[4]+pn*th[5])*.038
+    s.cone(a,b,.017,.012,.006);s.cone(b,c,.012,.0095,.002);return tips+[c]
 GR=lambda c,hd,pn:tuple(v(*c)-nz(v(*hd))*.088-nz(v(*pn))*.028)
-def person(s,hip,up,fwd,legs,arms,hi={},look=None):
+def person(s,hip,up,fwd,legs,arms,hi={},look=None,headc=None):
     """legs: {'L':(ankle,pole,footdir)}, arms:{'L':(wrist,pole,handdir)}; hi: {('ham','R'):1 or 2}"""
     up=nz(up);fwd=nz(fwd-up*fwd.dot(up));lf=np.cross(up,fwd);J={}
     g=lambda x,y,z:hip+lf*x+up*y+fwd*z
@@ -29,9 +31,10 @@ def person(s,hip,up,fwd,legs,arms,hi={},look=None):
     s.cone(g(-.055,.04,0),g(.055,.04,0),.084,.084,.025)
     s.cone(g(0,.1,0),g(0,.25,.003),.074,.072,.035)
     s.cone(g(-.05,.35,0),g(.05,.35,0),.080,.080,.035);s.cone(g(-.085,.44,-.005),g(.085,.44,-.005),.066,.066,.025)
-    s.cone(g(0,.48,-.012),g(0,.64,.012),.037,.033,.012)
+    if headc is None:s.cone(g(0,.48,-.012),g(0,.64,.012),.037,.033,.012)
     hu=look if look is not None else up;hu=nz(hu);hf=nz(fwd-hu*fwd.dot(hu)) if abs(hu.dot(fwd))<.95 else fwd
     hc=g(0,.60,.01)+hu*.115+hf*.02
+    if headc is not None:hc=v(*headc);s.cone(g(0,.5,0),hc-hu*.07,.037,.033,.012)
     s.ell(hc,(.074,.108,.092),lf,hu,.02);s.ell(hc-hu*.052+hf*.04,(.05,.055,.05),lf,hu,.02);s.ell(hc-hu*.02+hf*.093,(.012,.022,.016),lf,hu,.008)
     J['head']=hc;J['hip']=hip;J['neck']=g(0,.5,0)
     for sd,q in(('L',1),('R',-1)):
@@ -41,6 +44,7 @@ def person(s,hip,up,fwd,legs,arms,hi={},look=None):
         s.cone(g(q*.066,.13,.030),g(q*.076,.30,.030),.046,.046,.006,W('obl',sd))
         s.cone(g(q*.10,.38,-.03),g(q*.045,.17,-.04),.052,.034,.006,W('lat',sd))
         s.cone(g(q*.028,.06,-.056),g(q*.028,.36,-.056),.028,.03,.006,W('erec',sd))
+        if ('neckf','') in hi:s.cone(g(q*.034,.625,.030),g(q*.016,.515,.030),.019,.017,.006,W('neckf',sd))
         s.ell(g(q*.05,.40,-.052),(.044,.085,.030),lf,up,.006,W('rhom',sd))
         s.ell(g(q*.066,-.012,-.058),(.070,.084,.064),lf,up,.006,W('glute',sd))
         s.ell(g(q*.106,.082,-.018),(.054,.092,.070),lf,up,.006,W('gmed',sd))
@@ -62,6 +66,7 @@ def person(s,hip,up,fwd,legs,arms,hi={},look=None):
         # arm
         wr,pole,hd=arms[sd][:3];pn=arms[sd][3] if len(arms[sd])>3 else None;cu=arms[sd][4] if len(arms[sd])>4 else .12;sh=g(q*.182,.465,-.005);wr=v(*wr);el,n=ik(sh,wr,.29,.26,v(*pole));J['s'+sd],J['e'+sd],J['w'+sd]=sh,el,wr
         s.ell(sh+(el-sh)*.12+lf*q*.008,(.056,.075,.058),lf,nz(sh-el) if abs(nz(sh-el).dot(lf))<.9 else up,.006,W('delt',sd)) if 0 else s.cone(sh+lf*q*.004,sh+(el-sh)*.38,.06,.03,.006,W('delt',sd))
+        if ('rdelt',sd) in hi:s.ell(sh+lf*q*.034-fwd*.012+up*.004,(.044,.062,.052),lf,up,.008,W('rdelt',sd))
         s.cone(sh,el,.035,.031,.012);b=-n
         s.cone(sh+(el-sh)*.32+b*.016,sh+(el-sh)*.8+b*.01,.032,.024,.006,W('bi',sd));s.cone(sh+(el-sh)*.25-b*.016,sh+(el-sh)*.8-b*.01,.033,.022,.006,W('tri',sd))
         hd=nz(v(*hd));fa=nz(wr-el);pn=v(*pn) if pn is not None else (-lf*q)

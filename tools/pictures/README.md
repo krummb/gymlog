@@ -8,6 +8,7 @@ Needs: Python 3 with numpy, Pillow and shapely; gcc with OpenMP; `rsvg-convert`;
     gcc -O3 -march=native -ffast-math -fopenmp rm.c -o rm -lm
     python3 overview.py              # the pilot 5
     python3 batch2.py                # batch 2; one: python3 batch2.py low_walk; quick preview: add -p
+    python3 batch3.py                # batch 3; also draws any earlier id by name
 
 Result: `out/C1_<id>.png` (1040 px, transparent) and `sheet.png` / `sheet2.png` (overview). Save as 500 px WebP, quality 88.
 

@@ -1,6 +1,6 @@
 import sys
 from pilot import *
-OVER={'wrist_curl','bench_press'}
+OVER={'wrist_curl','bench_press'};FORCE=set()
 hx=lambda h:np.array([int(h[i:i+2],16)/255 for i in(1,3,5)])
 # palette: body tint, base/rim/lambert, line colour, equipment
 PAL={'blue':dict(b=hx('#59CCFF'),k=(.17,.80,.17),ln=hx('#A9D4F5'),gf=hx('#5E8FBF'),st=hx('#CCDDEE'),sk=(.16,.50,.34)),
@@ -28,7 +28,7 @@ def comp(n,bg,pal,ba):
     o=mix(o,w1*.95,np.clip(np.array([1,.40,.13])*sh,0,1));o=mix(o,w2*.93,np.clip(np.array([1,.78,.24])*sh,0,1))
     o=shp(o,q,qf&B,c['st'],c['sk'],.45)
     if gl is not None:
-        fr=blur((np.minimum(fz(b0,B0),fz(q0,Q0))<np.minimum(zb,zq)-.02).astype(float),3);o=mix(o,gl*fr*(.85 if n in OVER else 0),c['ln'])
+        fr=blur((np.minimum(fz(b0,B0),fz(q0,Q0))<np.minimum(zb,zq)-.02).astype(float),3);fr=np.ones_like(fr) if n in FORCE else fr;o=mix(o,gl*fr*(.85 if n in OVER else 0),c['ln'])
     return o
 def flat(h):return np.ones((1040,1040,3))*hx(h)
 def rgba(n,pal,ba=.96):
