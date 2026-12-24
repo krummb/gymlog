@@ -29,20 +29,20 @@ def person(s,hip,up,fwd,legs,arms,hi={},look=None):
     s.cone(g(-.055,.04,0),g(.055,.04,0),.084,.084,.025)
     s.cone(g(0,.1,0),g(0,.25,.003),.074,.072,.035)
     s.cone(g(-.05,.35,0),g(.05,.35,0),.080,.080,.035);s.cone(g(-.085,.44,-.005),g(.085,.44,-.005),.066,.066,.025)
-    s.cone(g(0,.5,-.015),g(0,.61,.012),.056,.05,.02)
+    s.cone(g(0,.48,-.012),g(0,.64,.012),.037,.033,.012)
     hu=look if look is not None else up;hu=nz(hu);hf=nz(fwd-hu*fwd.dot(hu)) if abs(hu.dot(fwd))<.95 else fwd
     hc=g(0,.60,.01)+hu*.115+hf*.02
     s.ell(hc,(.074,.108,.092),lf,hu,.02);s.ell(hc-hu*.052+hf*.04,(.05,.055,.05),lf,hu,.02);s.ell(hc-hu*.02+hf*.093,(.012,.022,.016),lf,hu,.008)
     J['head']=hc;J['hip']=hip;J['neck']=g(0,.5,0)
     for sd,q in(('L',1),('R',-1)):
-        s.cone(g(q*.02,.57,-.03),g(q*.15,.49,-.02),.036,.034,.016,W('trap',sd))
-        s.ell(g(q*.072,.405,.052),(.080,.064,.042),lf,up,.008,W('pec',sd))
+        s.cone(g(q*.022,.525,-.022),g(q*.14,.487,-.015),.024,.030,.012,W('trap',sd))
+        s.ell(g(q*.072,.405,.052),(.092,.080,.048),lf,up,.008,W('pec',sd))
         for y in(.13,.2,.27):s.ell(g(q*.03,y,.060),(.034,.035,.022),lf,up,.005,W('abs',sd))
-        s.cone(g(q*.066,.11,.032),g(q*.076,.28,.032),.042,.040,.006,W('obl',sd))
+        s.cone(g(q*.066,.13,.030),g(q*.076,.30,.030),.046,.046,.006,W('obl',sd))
         s.cone(g(q*.10,.38,-.03),g(q*.045,.17,-.04),.044,.028,.006,W('lat',sd))
         s.cone(g(q*.028,.06,-.056),g(q*.028,.36,-.056),.028,.03,.006,W('erec',sd))
         s.ell(g(q*.066,-.012,-.058),(.070,.084,.064),lf,up,.006,W('glute',sd))
-        s.ell(g(q*.108,.070,-.022),(.046,.068,.058),lf,up,.006,W('gmed',sd))
+        s.ell(g(q*.106,.082,-.018),(.054,.092,.070),lf,up,.006,W('gmed',sd))
         # leg
         an,pole,ft=legs[sd];h=g(q*.09,0,0);an=v(*an);kn,n=ik(h,an,.435,.425,v(*pole));J['h'+sd],J['k'+sd],J['a'+sd]=h,kn,an
         d=nz(kn-h);out=np.cross(n,d);out=out*(1 if out.dot(lf*q)>0 else -1) if abs(out.dot(lf*q))>.05 else np.cross(n,d)
