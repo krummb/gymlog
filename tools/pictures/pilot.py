@@ -34,7 +34,7 @@ def bench(e):
     return s,J
 def splank(e):
     s=S();up=nz(v(-.97,.24,0));hip=v(0,.391,0);lf=np.cross(up,v(0,0,1));sh=hip+up*.465-lf*.182;f=nz(v(.45,0,.9));wr=v(sh[0],sh[1]-.289,0)+f*.26
-    J=person(s,hip,up,v(0,0,1),{'R':((.795,.052,0),(0,0,1),(.15,0,1)),'L':((.80,.128,0),(0,0,1),(.15,0,1))},{'R':(tuple(wr),(0,-1,0),tuple(f),(0,-1,0),.05),'L':((-.06,.61,.09),(-.2,1,-.2),(.7,-.5,.15),(0,-1,-.3),.15)},{('obl','R'):1,('obl','L'):2,('gmed','R'):2},look=v(-1,.2,0));return s,J
+    J=person(s,hip,up,v(0,0,1),{'R':((.795,.052,0),(0,0,1),(.15,0,1)),'L':((.80,.128,0),(0,0,1),(.15,0,1))},{'R':(tuple(wr),(0,-1,0),tuple(f),(0,-1,0),.05),'L':((-.06,.61,.09),(-.2,1,-.2),(.7,-.5,.15),(0,-1,-.3),.15)},{('obl','R'):1,('gmed','R'):2},look=v(-1,.2,0));return s,J
 def wcurl(e):
     s=S();t=math.radians(30 if e else -50);hd=v(math.cos(t),math.sin(t),0);pn=v(-math.sin(t),math.cos(t),0);wr=v(.665,.466,.07)
     J=person(s,v(-.06,.43,0),v(.74,.67,0),v(.67,-.74,0),{'R':((-.26,.075,.12),(1,-.5,0),(-.6,-.8,0)),'L':((-.26,.075,-.12),(1,-.5,0),(-.6,-.8,0))},{'R':(tuple(wr),(-.2,-1,.3),tuple(hd),tuple(pn),1),'L':((.44,.455,-.09),(-.2,-1,-.4),(1,-.08,0),(0,-1,0),.05)},{('flex','R'):1} if e else {},look=v(.45,.9,0))
@@ -42,19 +42,22 @@ def wcurl(e):
     s.box(v(.52,.18,0),v(.025,.18,.025),mat=3);s.box(v(.52,.02,0),v(.025,.02,.18),mat=3);return s,J
 P=dict(db_sl_rdl=(rdl2,(-.13,.88,0,1.0,-28,8)),cable_hip_abduction=(abd2,(-.02,.97,0,1.10,146,6)),bench_press=(bench,(-.13,.56,0,.98,-38,20)),side_plank=(splank,(.12,.34,0,.90,-30,13)),wrist_curl=(wcurl,(.46,.52,0,.46,32,14)))
 HOLD={'side_plank'}
+NR=[1040]
 def rend(n,only=None):
     f,cam=P[n]
     for e in((1,) if n in HOLD else(1,0)):
         s,J=f(bool(e));allp=s.p
         for t,m in(('b',lambda q:q[1]<1.5),('q',lambda q:q[1]>1.5)):
             s.p=[q for q in allp if m(q)]
-            if s.p:render(s,f'P_{n}_{e}{t}',cam)
+            if s.p:render(s,f'P_{n}_{e}{t}',cam,NR[0])
+def rd(f):
+    a=np.fromfile(f,'<f4');k=int(round((a.size/12)**.5));a=a.reshape(k,k,12);return a if k==1040 else a.repeat(1040//k,0).repeat(1040//k,1)
 def load(n,e):
     import os
     r=[]
     for t in'bq':
         f=f'out/P_{n}_{e}{t}.buf'
-        r.append(np.fromfile(f,'<f4').reshape(1040,1040,12) if os.path.exists(f) else np.zeros((1040,1040,12),'f4'))
+        r.append(rd(f) if os.path.exists(f) else np.zeros((1040,1040,12),'f4'))
     return r
 BL=np.array([.35,.80,1.]);ST=np.array([.80,.87,.95])
 def draw(n,ar):
