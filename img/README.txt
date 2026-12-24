@@ -14,4 +14,4 @@ Animated (0.12.0): db_bulgarian-1.webp and cable_crunch-1.webp are animated WebP
 
 0.33.2 (2026-12-24): the same 5 pictures redrawn after the skating chat's review (project doc picture-review.md): transparent background, so they work in light and dark mode, slimmer figure, corrected poses. Released by the picture chat.
 
-0.33.3 (2026-12-25): batch 2, ten new pictures from the skating chat's briefs (picture-review.md): copenhagen_short, ball_leg_curl, single_leg_balance, skater_bound, slider_lateral_push, low_walk, tibialis_raise, straight_arm_pulldown, pull_up_negative, cardio_4x4 (rower). side_plank: helper highlight on the upper side removed.
+0.33.4 (2026-12-25): batch 2, ten new pictures from the skating chat's briefs (picture-review.md): copenhagen_short, ball_leg_curl, single_leg_balance, skater_bound, slider_lateral_push, low_walk, tibialis_raise, straight_arm_pulldown, pull_up_negative, cardio_4x4 (rower). side_plank: helper highlight on the upper side removed.
