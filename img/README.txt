@@ -9,3 +9,5 @@ No picture yet (0.11.0): prone_leg_curl, db_hip_thrust, glute_press.
 Animated (0.12.0): db_bulgarian-1.webp and cable_crunch-1.webp are animated WebP loops converted from the user's GIFs (500 px, alpha kept). Animated WebP is the format for loops (smaller than GIF, full transparency).
 
 0.23.1 (2026-11-30): pictures for the Home mobility stretches, collected by the user from the web (opaque backgrounds kept, padded to 500 px squares): cat_cow-1/2, glute_bridge_hold-1/2, hip_flexor_stretch-1/2, calf_stretch-1/2, figure4_stretch-1 (drawing) and -2 (animated WebP loop from the user's GIF), childs_pose-1, supine_hamstring-1, thoracic_rotation-1. 0.23.2: dead_bug-1 and bird_dog-1 added (user's web images; the dead bug one is a stock preview with the watermark cropped, a stop-gap until the user makes their own).
+
+0.33.1 (2026-12-24): test release of 5 pictures in the new style "G, X-ray glow" (drawn by Claude, opaque dark blue background, 500 px): db_sl_rdl, cable_hip_abduction, bench_press (replaces the first one, which is in git history), side_plank, wrist_curl. Not final. Drawing scripts: tools/pictures on the `pictures` branch.
