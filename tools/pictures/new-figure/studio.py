@@ -24,6 +24,7 @@ DEEP=.0060
 FIB=strands(B,D_)
 W_=B.S2@(B.S1@B.W);LIMW=1-np.clip(W_[:,[i for i,b in enumerate(B.bn) if not b.startswith(('root','pelvis','spine','neck','clavicle','shoulder','upper','lower','breast'))]].sum(1)*1.7,0,1)
 Y0=(B.S2@(B.S1@B.X))[:,1];LIMW*=1-np.clip((Y0-B.J['neck'][1]-.0)/.05,0,1)
+_X0=B.S2@(B.S1@B.X);_h=B.J['l-upper-leg'];CRE=np.exp(-(((np.abs(_X0[:,0])-.075)/.065)**2+((_X0[:,1]-_h[1]+.01)/.075)**2+((_X0[:,2]-_h[2]-.09)/.07)**2)**2)      # front hip fold: inner layer stays at the skin
 BEL=np.clip(np.max([D_[f'ab{i}{s}'] for i in(1,2,3,4) for s in'LR']+[D_[f'ser{i}{s}'] for i in(1,2,3) for s in'LR'],0)/.006+.5,0,1)      # belly and ribs: quieter      # 0 on head, hands and feet: plain skin there
 for _ in range(10):LIMW=.5*LIMW+.5*(B.FA@LIMW)
 def draw(n,f,cam,ar,hold=False,N=1040):
@@ -31,7 +32,7 @@ def draw(n,f,cam,ar,hold=False,N=1040):
     if hold:HOLD.add(n)
     for e in((1,) if hold else(1,0)):
         s=S();a,hi=f(s,e);X,J=pose(B,**a);N_=normals(X,B.Q);z=np.zeros(len(X));b=ras(X,N_,B.Q,z,z,z,'out/look',cam,N);bd=b[...,0]==1
-        ed,m1,m2=field(D_,hi);thin=np.clip(LIMW,0,1);Xm=X+N_*((relief(ed)*(1-.75*BEL)-DEEP)*thin)[:,None];b2=ras(Xm,normals(Xm,B.Q),B.Q,ed,m1,m2,'out/look',cam,N);r2=ras(Xm,N_,B.Q,LIMW*(1-.35*BEL),FIB,z,'out/look',cam,N);b2[...,6]=r2[...,7];b2[...,5]=r2[...,8];b2.astype('<f4').tofile(f'out/P_{n}_{e}m.buf')
+        ed,m1,m2=field(D_,hi);thin=np.clip(LIMW,0,1);Xm=X+N_*((relief(ed)*(1-.95*BEL)-DEEP)*thin*(1-CRE))[:,None];b2=ras(Xm,normals(Xm,B.Q),B.Q,ed,m1,m2,'out/look',cam,N);r2=ras(Xm,N_,B.Q,LIMW*(1-.50*BEL),FIB,z,'out/look',cam,N);b2[...,6]=r2[...,7];b2[...,5]=r2[...,8];b2.astype('<f4').tofile(f'out/P_{n}_{e}m.buf')
         s.p=[q for q in s.p if q[1]>1.5];qf=f'out/P_{n}_{e}q.buf'
         if s.p:
             q=render(s,f'P_{n}_{e}q',cam,N);qa=np.where(q[...,0]==9,(1-q[...,5])*.6+(1-q[...,6])*.25,0)
@@ -72,6 +73,7 @@ def comp(n,bg):
     base=BONE*(1-be[...,None])*TEN+MUS*be[...,None];a1=ss(m[...,8],-.001,.005);a2=ss(m[...,9],-.001,.005)*(1-a1);t=t*(1+FS*fb)
     col=np.clip(base*t[...,None]*np.array([.88,.96,1.04]),0,1);w=((.58+.54*lam)*np.clip(1+.7*hp(7)+.35*hp(24),.55,1.4)*(1+FS*.8*fb))[...,None]
     fade=(.72+.28*be)[...,None];col=col*(1-a2[...,None])+a2[...,None]*np.clip(YE*w*fade,0,1);col=col*(1-a1[...,None])+a1[...,None]*np.clip(OR*w*fade*1.05,0,1);col=col*(1-GRV*gr[...,None])
+    ok=M&B1&(np.abs(m[...,4]-b[...,4])<.022);ok=ok.astype(float);wt=blur(ok,5);fill=np.dstack([blur(col[...,i]*ok,5) for i in range(3)])/np.maximum(wt,.02)[...,None];col=np.where((ok>0)[...,None],col,np.where((wt>.03)[...,None],fill,col*.5))      # folds where the inner layer would show through
     o=mx(o,aa(M)*.97,col)
     # skin: clear in the middle, glowing toward the edge
     ns=np.clip(b[...,3],0,1);zz=np.where(B1,b[...,4],9.);ed_=np.zeros(B1.shape)

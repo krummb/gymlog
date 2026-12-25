@@ -102,13 +102,19 @@ class Body:
         y=X[:,1]-h[1];pel=sm_((.075-ax)/.03)*sm_((.10-y)/.04)*sm_((y+.115)/.03)*sm_((X[:,2]-h[2]-.0)/.03)
         nav=sm_((.045-ax)/.02)*sm_((.05-abs(X[:,1]-h[1]-.125))/.02)*(X[:,2]>0)
         ch=sm_((.13-abs(X[:,1]-s.J['l-shoulder'][1]+.115))/.05)*(X[:,2]>.03)*(ax<.19)*~arm
-        for m,n in((pel,140),(nav,40),(ch,s.chest)):
+        for m,n in((pel,60),(nav,40),(ch,s.chest)):
             for _ in range(n):X=X+(m*.6)[:,None]*(s.A@X-X)
         for q in(1,-1):
             c_=(X[:,0]*q>.03)&(X[:,0]*q<.15)&(abs(X[:,1]-s.J['l-shoulder'][1]+.13)<.07)&~arm;I=np.where(c_)[0];sz=np.array([np.linalg.norm(X[s.A.indices[s.A.indptr[k]:s.A.indptr[k+1]]]-X[k],axis=1).mean() for k in I]);p=X[I[np.argsort(sz)[:12]]].mean(0)   # the finest mesh is there
             d_=np.linalg.norm((X-p)[:,:2],axis=1);fr=(X[:,2]>p[2]-.06)&~arm;I=fr&(d_<.050);K=fr&(d_>.050)&(d_<.085)
             from scipy.interpolate import RBFInterpolator as RI
             X=X.copy();X[I,2]=RI(X[K,:2],X[K,2],kernel='thin_plate_spline',smoothing=1e-5)(X[I,:2])
+        # full inner thighs and a plain, rounded pelvic floor: no hole between the legs
+        g_=lambda a:np.exp(-a*a);ax=abs(X[:,0]);y=X[:,1]-h[1];z=X[:,2]-h[2];mid=np.clip((z+.055)/.03,0,1)*np.clip((.13-z)/.03,0,1)
+        dy=-.017*g_(ax/.034)*g_((y+.075)/.045)*mid;dz=.011*g_(ax/.045)*g_((y+.045)/.05)*np.clip((z-.02)/.03,0,1)
+        dx=-.017*g_(ax/.050)*g_((y+.135)/.065)*(y<-.06)*~arm;nx=np.where(ax>.004,np.maximum(ax+dx,.0025),ax);X=np.column_stack([np.sign(X[:,0])*nx,X[:,1]+dy,X[:,2]+dz])
+        m=sm_((.075-ax)/.03)*sm_((.13-abs(y+.08))/.05)*sm_((z+.05)/.03)
+        for _ in range(8):X=X+(m*.5)[:,None]*(s.A@X-X)
         s.X=X
     def frames(s,X):
         N=normals4(X,s.faces);d=(s.A@X)-X;t=X[s.nb]-X;t-=N*(t*N).sum(1)[:,None];t/=np.linalg.norm(t,axis=1)[:,None]+1e-12;return np.stack([t,N,np.cross(t,N)],2)
