@@ -229,13 +229,15 @@ def pose(B,hip,up,fwd,legs,arms,look=None,headc=None,bend=0,twist=0,shrug=1.,fin
         hx=nz(np.cross(HF@hc0,HF@p0))
         for k in range(2,6):
             Rp=HF;o=ap('wrist.'+sd,J[f'{c}finger-{k}-1']);ang=0
-            for m,g in((1,72),(2,88),(3,48)):
+            for m,g in((1,42),(2,70),(3,75)):
                 ang+=cu*g;Rn=Ro.from_rotvec(hx*math.radians(ang)).as_matrix()@HF;setb(f'finger{k}-{m}.{sd}',Rn,J[f'{c}finger-{k}-{m}'],o);o=ap(f'finger{k}-{m}.{sd}',J[f'{c}finger-{k}-{m+1}'])
-        o=ap('wrist.'+sd,J[c+'finger-1-1']);dv=HF@hc0;Rt=HF
-        for m,(g1,g2) in enumerate(((46,10),(8,34),(4,34)),1):
-            Rt=Ro.from_rotvec(dv*math.radians(-g1*cu)*(1 if (np.cross(dv,HF@sp0)@(HF@p0))<0 else -1)).as_matrix()@Rt;Rt=Ro.from_rotvec(hx*math.radians(g2*cu)).as_matrix()@Rt
-            setb(f'finger1-{m}.{sd}',Rt,J[f'{c}finger-1-{m}'],o);o=ap(f'finger1-{m}.{sd}',J[f'{c}finger-1-{m+1}'])
-        P['s'+sd],P['e'+sd],P['w'+sd]=sh,el,wr;P['g'+sd]=wr+nz(hd)*.088+nz(pn-nz(hd)*(pn@nz(hd)))*.028
+        # thumb: closes across the fingers (targets in the hand frame: along the hand, out from the palm, toward the little finger)
+        s0_=nz(J[c+'finger-5-1']-J[c+'finger-2-1']);s0_=nz(s0_-hc0*(s0_@hc0)-p0*(s0_@p0));C0=np.column_stack([hc0,p0,s0_]);T0=[J[f'{c}finger-1-{m}'] for m in(1,2,3,4)]
+        T1=[T0[0]]+[J[c+'hand']+C0@v3(*x) for x in((.062,.032,-.045),(.098,.054,-.040),(.112,.068,-.014))];o=T0[0];Rt=np.eye(3)
+        for m in(1,2,3):
+            a_,b_=T0[m]-T0[m-1],T1[m]-T1[m-1];dn_=nz(nz(a_)*(1-cu)+nz(b_)*cu);Rt=swing(nz(Rt@a_),dn_)@Rt
+            setb(f'finger1-{m}.{sd}',HF@Rt,T0[m-1],HF@(o-J[c+'hand'])+wr);o=o+dn_*np.linalg.norm(a_)
+        P['s'+sd],P['e'+sd],P['w'+sd]=sh,el,wr;P['g'+sd]=wr+nz(hd)*.108+nz(pn-nz(hd)*(pn@nz(hd)))*.031
     if not fine:return None,P
     # ---- skin: dual quaternions, then keep the detail while smoothing the joints
     par_={b:RIG[b]['parent'] for b in B.bn if b in RIG};bs=[]

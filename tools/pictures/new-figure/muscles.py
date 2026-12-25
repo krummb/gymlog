@@ -43,7 +43,7 @@ TR=dict(
 ERE=[(177,.02),(160,.05),(150,.22),(153,.50),(161,.78),(176,.95)]
 # picture highlight name -> groups
 SETS=dict(ham=['bf','semi'],quad=['rf','vl','vm'],calf=['gl','gm','sol'],glute=['glu'],gmed=['gme'],delt=['da','dl','dp'],rdelt=['dp'],tri=['tla','tlo'],bi=['bi'],pec=['pec'],abs=['ab1','ab2','ab3','ab4'],obl=['obl'],lat=['lat'],rhom=['sca','trap'],flex=['flex'],ext=['ext'],erec=['ere'],add=['add'],tib=['ta'])
-GROW=.0045
+GROW=.0030
 def build(B):
     X=B.S2@(B.S1@B.X);J=B.J;bn=B.bn;W=B.S2@(B.S1@B.W);o_={}
     grp=lambda *p:W[:,[k for k,b in enumerate(bn) if b.startswith(p)]].sum(1)
@@ -57,7 +57,7 @@ def build(B):
                 for sh in(-360,0,360):best=np.maximum(best,polyd(np.column_stack([t,np.radians(th+sh)*R0]),p*[L,math.pi/180*R0]))
                 res[m]=np.minimum(best,ok)
             return res,t/L,np.where(th<-100,th+360,th)
-        side=(X[:,0]*q+.004)*2;trunk=np.minimum(side,(.45-arm)*.12)
+        side=(X[:,0]*q+.004)*2;trunk=np.minimum(side,(.70-arm)*.3)
         r,_,_=limb(J[c+'upper-leg'],J[c+'knee'],v3(0,0,1),v3(q,0,0),UL,.058,trunk);o_.update({m+sd:v for m,v in r.items()})
         r,_,_=limb(J[c+'knee'],J[c+'ankle'],v3(0,0,1),v3(q,0,0),LL,.045,np.minimum(trunk,(.4-foot)*.1));o_.update({m+sd:v for m,v in r.items()})
         ua=np.minimum(side,(grp('upperarm01.'+sd,'upperarm02.'+sd,'shoulder01.'+sd,'clavicle.'+sd)-.10)*.25);a,b=J[c+'shoulder'],J[c+'elbow'];d=nz(b-a);o=nz(v3(q*.6,.8,0)-d*(d@v3(q*.6,.8,0)));f=np.cross(d,o)*q
@@ -85,6 +85,35 @@ def field(D,hi):
         rest=[k for k in use if k not in ks];return np.clip(np.minimum(top(ks),top(ks)-top(rest)),-.05,.05)
     return e,area(own[1]),area(own[2])
 
-def relief(e,G=.0030,U=.0030):
-    """how far the surface moves out from the muscle layer: grooves between groups, soft bellies"""
-    return -G*np.exp(-(e/.0075)**2)+U*(1-np.exp(-np.maximum(e,0)/.012))
+def relief(e,G=.0012,U=.0026):
+    """muscles lie flat: a shallow dip at the border, a long soft rise to the belly"""
+    x=np.clip(e/.022,0,1);return -G*np.exp(-(e/.006)**2)+U*x*x*(3-2*x)
+# strands: 'a' along the limb (value = pennation), ('p',t,deg / point) fan out from a point, ('l',degrees) straight at an angle on the trunk
+def strands(B,D):
+    """one number per vertex that is constant along a muscle strand"""
+    X=B.S2@(B.S1@B.X);J=B.J;hy=(J['l-upper-leg']+J['r-upper-leg'])/2;sy=(J['l-shoulder']+J['r-shoulder'])/2;H=sy[1]-hy[1];ks=[k for k in D if k[:-1]!='ere'];own=np.argmax(np.array([D[k] for k in ks]),0);S=np.zeros(len(X));zc=(hy[2]+sy[2])/2
+    for i,k in enumerate(ks):
+        I=own==i;P=X[I]
+        if not len(P):continue
+        g,sd=k[:-1],k[-1];q=1 if sd=='L' else -1;c='l-' if sd=='L' else 'r-';ph=.37*(sum(map(ord,g))%17)
+        limb=UL if g in UL else LL if g in LL else FA if g in FA else UA if g in UA else None
+        if limb is not None:
+            a,b={id(UL):('upper-leg','knee'),id(LL):('knee','ankle'),id(FA):('elbow','hand'),id(UA):('shoulder','elbow')}[id(limb)];a,b=J[c+a],J[c+b];d=nz(b-a);L=np.linalg.norm(b-a);w=P-a;t=w@d;r=w-t[:,None]*d
+            mid=nz(r.mean(0));o=np.cross(d,mid);u=np.arctan2(r@o,r@mid)*{id(UL):.062,id(LL):.045,id(FA):.036,id(UA):.042}[id(limb)]
+            z=(t-t.mean())/max(np.ptp(t)/2,1e-6);wd=1/np.sqrt(np.clip(1.12-z*z,.2,2));s=u*wd                                  # strands gather toward both tendons
+            pen={'rf':.0,'vl':-.42,'vm':.55,'gl':.15,'gm':-.15,'ta':.2,'per':.15,'add':.5}.get(g,0);s=s+pen*(t-t.mean())*(1 if g not in('vl','vm') else 1)
+        elif g in('da','dl','dp'):
+            a,b=J[c+'shoulder'],J[c+'elbow'];p=a+(b-a)*.62;v_=P-p;d=nz(a-p);up=nz(v3(0,0,1)-d*d[2]);sd2=np.cross(d,up);s=np.arctan2(v_@up,np.hypot(v_@d,v_@sd2))*.13
+        else:
+            x=P[:,0]*q;y=P[:,1];th=np.arctan2(P[:,0]*q,P[:,2]-zc)*.125;yh=(y-hy[1])
+            fan=lambda deg,h,R:np.arctan2(yh-h*H,th-math.radians(deg)*.125)*R
+            if g=='pec':s=fan(98,.90,.14)
+            elif g=='lat':s=fan(84,.98,.24)
+            elif g=='trap':s=fan(92,1.03,.16)
+            elif g=='sca':s=fan(86,.93,.12)
+            elif g=='gme':s=fan(98,-.14,.13)
+            elif g[:2]=='ab':s=th
+            else:
+                an=math.radians({'obl':-52,'glu':38,'tfl':84,'lum':80}.get(g,-28));s=-math.sin(an)*th+math.cos(an)*yh
+        S[I]=s+ph
+    return S
