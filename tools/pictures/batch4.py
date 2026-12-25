@@ -112,19 +112,19 @@ def incl(e):
 def rfly(e):
     s=S();arms={};h=v(0,.555,0)
     for k,q in(('L',-1),('R',1)):
-        w=v(q*.675,1.03,-.07) if e else v(q*.10,1.03,-.505);d=nz(w-v(q*.18,1.02,0));m=nz(np.cross(v(0,1,0),d))*(-q);arms[k]=(tuple(w),(q*.3,-.5,.4 if e else 0) if e else (q,-.5,.2),tuple(d),tuple(m),1)
+        w=v(q*.708,1.02,-.095) if e else v(q*.10,1.02,-.53);d=nz(w-v(q*.18,1.02,0));m=nz(np.cross(v(0,1,0),d))*(-q);arms[k]=(tuple(w),(0,0,1) if e else (q,0,0),tuple(d),tuple(m),1)
         g=w+d*.088+m*.028;s.cone(g-v(0,.07,0),g+v(0,.07,0),.014,.014,mat=3);t=v(g[0],1.36,g[2]);s.cone(g+v(0,.07,0),t,.018,.018,mat=2);s.cone(t,v(q*.05,1.40,-.22),.02,.02,mat=2)
     J=person(s,h,U_(),v(0,0,-1),{k:((q*.27,.085,-.36),(q*.4,1,-.3),(q*.3,0,-1)) for k,q in(('L',-1),('R',1))},arms,{('rdelt',''):1,('rhom',''):2} if e else {})
     s.box(v(0,.43,-.02),v(.15,.035,.17),.025);s.box(v(0,.22,-.02),v(.03,.20,.03),mat=3);s.box(v(0,.90,-.145),v(.12,.17,.028),.025);s.box(v(0,.72,-.27),v(.04,.72,.04));s.cone(v(0,.90,-.17),v(0,.90,-.27),.02,.02,mat=3);s.box(v(0,.02,-.12),v(.04,.02,.35),mat=3);s.box(v(0,.02,-.45),v(.28,.02,.04),mat=3);s.box(v(0,.02,.2),v(.2,.02,.03),mat=3);return s,J
 def hkr(e):
-    s=S();by=2.16;h=v(.04,1.068,0) if e else v(0,1.065,0)
-    an=(.43,.80) if e else (.02,.215);ft=(.8,-.6,0) if e else (.55,-.83,0)
-    J=person(s,h,v(-.07,1,0) if e else U_(),v(1,.07,0),{k:((an[0],an[1],q*.075),(.6,1,0) if e else (1,0,0),ft) for k,q in(('L',-1),('R',1))},{k:(GR((0,by,q*.22),(0,1,0),(1,0,0)),(-.3,0,q),(0,1,0),(1,0,0),1) for k,q in(('L',-1),('R',1))},{('abs',''):1} if e else {})
+    s=S();by=2.16;up=nz(v(-.37,.93,0));fw=v(.93,.37,0);h=hip_for((0,1.53,0),up,fw,22) if e else v(0,1.065,0)
+    an=(.33,.80) if e else (.02,.215);ft=(.8,-.6,0) if e else (.55,-.83,0)
+    J=person(s,h,up if e else U_(),fw if e else v(1,0,0),{k:((an[0],an[1],q*.075),(.6,1,0) if e else (1,0,0),ft) for k,q in(('L',-1),('R',1))},{k:(GR((0,by,q*.22),(0,1,0),(1,0,0)),(-.3,0,q),(0,1,0),(1,0,0),1) for k,q in(('L',-1),('R',1))},{('abs',''):1} if e else {},bend=22 if e else 0)
     s.cone(v(0,by,-.60),v(0,by,.60),.0155,.0155,mat=3)
     for q in(-1,1):s.box(v(0,1.09,q*.62),v(.03,1.09,.03));s.box(v(0,.02,q*.62),v(.25,.02,.04))
     return s,J
 def gsq(e):
-    s=S();h=v(0,.515,-.27) if e else v(0,.925,-.02);up=nz(v(0,.92,.39)) if e else U_();fw=nz(v(0,-.39,.92)) if e else v(*Z3);c=h+up*.33+fw*.205
+    s=S();h=v(0,.515,-.27) if e else v(0,.925,-.02);up=nz(v(0,.92,.39)) if e else U_();fw=nz(v(0,-.39,.92)) if e else v(*Z3);c=h+up*.405+fw*.165
     J=person(s,h,up,fw,{k:((q*.20,.085,0),(q*.55,0,1),(q*.38,0,1)) for k,q in(('L',1),('R',-1))},{k:(tuple(c+up*.0+v(q*.085,0,0)-fw*.01),(q*.35,-1,.1),tuple(up*1+v(-q*.25,0,0)+fw*.1),(-q,0,0),.35) for k,q in(('L',1),('R',-1))},{('quad',''):1,('glute',''):2} if e else {},look=v(0,.97,.2))
     t=c+up*.10;s.cone(c-up*.12,t,.014,.014,mat=3);cyl(s,t,up,.032,.062);cyl(s,c-up*.10,up,.032,.062);return s,J
 B4=dict(pallof_press=(pallof,(.22,.98,.10,1.06,48,9)),db_bench=(dbb,(-.18,.62,0,.92,-34,16)),pull_up=(_pup,(0,1.24,0,1.28,18,3)),one_arm_row=(oar,(.02,.66,0,.80,-16,18)),db_shoulder_press=(shp_,(0,.88,0,.96,24,6)),face_pull=(fpull,(.40,1.0,0,1.10,-38,9)),
@@ -135,7 +135,7 @@ AR.update(pallof_press=lambda c,n:Aw(c,(0,1.02,.22),(0,1.02,.60),0,True),db_benc
  db_shoulder_press=lambda c,n:Aw(c,(.50,1.20,0),(.50,1.55,0)),face_pull=lambda c,n:Aw(c,(.72,1.72,0),(.34,1.74,0)),bird_dog=lambda c,n:Aw(c,(-.66,.74,-.1),(-1.0,.74,-.1)),deadlift=lambda c,n:Aw(c,(.62,.80,0),(.62,.36,0),0,True),
  db_bulgarian=lambda c,n:Aw(c,(.52,.98,0),(.52,.60,0),0,True),calf_raise=lambda c,n:Aw(c,(.22,.06,.12),(.24,.27,.12)),hip_thrust=lambda c,n:Aw(c,(.0,.78,0),(.0,1.02,0)),back_extension=lambda c,n:Aw(c,(.86,.82,0),(.70,1.42,0),14,True),
  seated_row=lambda c,n:Aw(c,(.62,1.0,0),(.26,1.0,0)),incline_db_press=lambda c,n:Aw(c,(-.86,1.02,0),(-.86,1.36,0)),reverse_fly=lambda c,n:Aw(c,(.36,1.12,-.55),(.80,1.12,-.20),-10)+Aw(c,(-.36,1.12,-.55),(-.80,1.12,-.20),10),
- hanging_knee_raise=lambda c,n:Aw(c,(.38,.40,.1),(.62,.86,.1),12),goblet_squat=lambda c,n:Aw(c,(0,1.10,-.66),(0,.66,-.66),0,True))
+ hanging_knee_raise=lambda c,n:Aw(c,(.74,.96,.1),(.72,1.32,.1),0),goblet_squat=lambda c,n:Aw(c,(0,1.10,-.66),(0,.66,-.66),0,True))
 FIX=['neck_iso','band_ext_rotation','forearm_rotation','backpack_walk']
 if __name__=='__main__':
     from overview import sheet
