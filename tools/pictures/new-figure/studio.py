@@ -25,6 +25,8 @@ FIB,OF=strands(B,D_)
 W_=B.S2@(B.S1@B.W);LIMW=1-np.clip(W_[:,[i for i,b in enumerate(B.bn) if not b.startswith(('root','pelvis','spine','neck','clavicle','shoulder','upper','lower','breast'))]].sum(1)*1.7,0,1)
 Y0=(B.S2@(B.S1@B.X))[:,1];LIMW*=1-np.clip((Y0-B.J['neck'][1]-.055)/.05,0,1)
 _X0=B.S2@(B.S1@B.X);_h=B.J['l-upper-leg'];CRE=np.exp(-(((np.abs(_X0[:,0])-.115)/.085)**2+((_X0[:,1]-_h[1]-.005)/.080)**2+((_X0[:,2]-_h[2]-.075)/.085)**2)**2)      # front hip fold: inner layer stays at the skin
+for _s,_c in((1,'l-'),(-1,'r-')):      # inside of the elbow and back of the knee: same
+    for _j,_o,_r in(('elbow',(-.0,.012,.030),.050),('knee',(0,0,-.035),.055)):CRE=np.maximum(CRE,np.exp(-(((_X0-B.J[_c+_j]-np.array(_o))/_r)**2).sum(1)**2))
 BEL=np.clip(np.max([D_[f'ab{i}{s}'] for i in(1,2,3,4) for s in'LR']+[D_[f'ser{i}{s}'] for i in(1,2,3) for s in'LR'],0)/.006+.5,0,1)      # belly and ribs: quieter      # 0 on head, hands and feet: plain skin there
 for _ in range(10):LIMW=.5*LIMW+.5*(B.FA@LIMW)
 def draw(n,f,cam,ar,hold=False,N=1040):
@@ -39,11 +41,14 @@ def draw(n,f,cam,ar,hold=False,N=1040):
         ed,m1,m2=field(D_,hi);thin=np.clip(LIMW,0,1);Xm=X+N_*((relief(ed)*(1-.95*BEL)-DEEP)*thin*(1-CRE))[:,None];b2=ras(Xm,normals(Xm,B.Q),B.Q,ed,m1,m2,'out/look',cam,N);r2=ras(Xm,N_,B.Q,LIMW*(1-.50*BEL),FB,z,'out/look',cam,N);b2[...,6]=r2[...,7];b2[...,5]=r2[...,8];b2.astype('<f4').tofile(f'out/P_{n}_{e}m.buf')
         s.p=[q for q in s.p if q[1]>1.5];qf=f'out/P_{n}_{e}q.buf'
         if s.p:
-            q=render(s,f'P_{n}_{e}q',cam,N);qa=np.where(q[...,0]==9,(1-q[...,5])*.6+(1-q[...,6])*.25,0)
+            q=render(s,f'P_{n}_{e}q',cam,N);qm=(q[...,0]>1)&(q[...,0]<9)
+            from scipy.spatial import cKDTree      # contact shadow of the body on the equipment
+            C_=v(*cam[:3]);y_,p_=math.radians(cam[4]),math.radians(cam[5]);bk=v(math.sin(y_)*math.cos(p_),math.sin(p_),math.cos(y_)*math.cos(p_));R_=v(math.cos(y_),0,-math.sin(y_));U_v=np.cross(bk,R_);iy,ix=np.where(qm)
+            wp=C_+((ix+.5)/N*2-1)[:,None]*cam[3]*R_+(1-(iy+.5)/N*2)[:,None]*cam[3]*U_v+(3-q[iy,ix,4])[:,None]*bk;d_=cKDTree(X[::3]).query(wp,distance_upper_bound=.12)[0];ao=np.zeros(qm.shape);ao[iy,ix]=np.exp(-np.maximum(d_-.004,0)/.028);np.save(f'out/P_{n}_{e}ao.npy',ao.astype('f4'));qa=np.where(q[...,0]==9,(1-q[...,5])*.6+(1-q[...,6])*.25,0)
         elif os.path.exists(qf):os.remove(qf);qa=0
         else:qa=0
         sh=np.clip(floor(X,cam,N)+qa,0,1);fl=~bd&(sh>.004);b[...,0]=np.where(fl,9,b[...,0]);b[...,5]=np.where(fl,1-sh/.85,1);b[...,6]=np.where(fl,1-sh/.85,1)
-        b.astype('<f4').tofile(f'out/P_{n}_{e}b.buf');res[e]=(X,J);print(n,'end' if e else 'start',meas(J),flush=True)
+        b.astype('<f4').tofile(f'out/P_{n}_{e}b.buf');res[e]=(X,J);ms=meas(J);print(n,'end' if e else 'start',ms,*[f'!! {k} {x}' for k,x in ms.items() if x<(35 if 'elbow' in k else 60)],flush=True)
     return res
 
 hx=K.hx
@@ -66,9 +71,12 @@ def comp(n,bg):
             mv=blur((M0&(~M1|(np.abs(x0[...,4]-x1[...,4])>.012))).astype(float),5)>.5;y=x0.copy();y[...,0]=M0;y[...,4]=0;y[...,1:4]=[0,0,1]
             gl=np.maximum(gl,edges(y,.04,-1)*(blur(mv.astype(float),4)>.35));gf=np.maximum(gf,(mv&M0)*(.35+.65*(1-np.clip(x0[...,3],0,1))))
         o=mx(o,gf*.5,c['gf']);o=mx(o,.95*np.clip(blur(gl,2.2)*2.6,0,1),c['ln'])
+    AO=blur(np.load(f'out/P_{n}_1ao.npy')*Q,2.5)/np.maximum(blur(Q.astype(float),2.5),.05) if Q.any() else 0
     def eq(o,M,a):
-        t=c['sk'][0]+c['sk'][1]*(1-np.clip(q[...,3],0,1))**1.8+c['sk'][2]*np.clip(q[...,1:4]@L,0,1);return mx(o,aa(M)*a,np.clip(c['st']*t[...,None],0,1))
+        t=(c['sk'][0]+c['sk'][1]*(1-np.clip(q[...,3],0,1))**1.8+c['sk'][2]*np.clip(q[...,1:4]@L,0,1))*(1-.62*AO);return mx(o,aa(M)*a,np.clip(c['st']*t[...,None],0,1))
     o=eq(o,Q&((zq>=zb)|~B1),.96)
+    if n in FRONT:      # start outline may pass in front of equipment, never in front of the figure
+        fr=blur((Q&~B1&(np.minimum(fz(b0,B0),fz(q0,Q0))<zq-.02)).astype(float),1.2);o=mx(o,gf*.5*fr,c['gf']);o=mx(o,.95*np.clip(blur(gl,2.2)*2.6,0,1)*fr,c['ln'])
     # muscle layer
     M=m[...,0]==1;nn=np.clip(m[...,3],0,1);lam=np.clip(m[...,1:4]@L,0,1);e=m[...,7];on=np.clip(m[...,6],0,1);step=lambda x,w:np.clip(.5+x/w,0,1)
     Bf=M.astype(float);S_=lam*Bf;hp=lambda r:S_-blur(S_,r)/np.maximum(blur(Bf,r),.02);t=(.25+.86*lam**1.2)*np.clip(1+.55*hp(7)+.35*hp(24),.5,1.5)
@@ -87,6 +95,7 @@ def comp(n,bg):
     hot=np.clip(a1+a2,0,1);al=np.clip(SK0+SK1*f,0,.92)*(1-.80*hot);sc=np.clip(SKIN*(.50+.62*f+.26*ls)[...,None],0,1);o=mx(o,aa(B1)*al,sc);o=mx(o,aa(B1)*h*.09*np.clip(m[...,6],0,1),np.array([.86,.96,1.]))
     g=np.clip(blur(a1*Bf,15)*.30,0,1)*(1-a1*Bf);o=mx(o,g,np.array([1,.42,.14]))
     return eq(o,Q&(zq<zb)&B1,.96)
+FRONT={'db_bench','one_arm_row'}
 SK0,SK1=.10,.95
 def rgba(n):
     k=comp(n,np.zeros((1040,1040,3)));w=comp(n,np.ones((1040,1040,3)));a=np.clip(1-(w-k).mean(-1),0,1);c=np.where(a[...,None]>.003,k/np.maximum(a,.003)[...,None],0)

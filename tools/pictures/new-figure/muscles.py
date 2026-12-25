@@ -25,7 +25,7 @@ FA=dict(                                   # 0 palm side, 90 thumb side, 180 bac
  flex=[(.02,30),(.10,58),(.30,50),(.60,48),(.88,20),(.88,-20),(.60,-48),(.30,-62),(.06,-52)],
  ext=[(.02,140),(.15,122),(.45,118),(.80,138),(.92,180),(.86,228),(.52,288),(.16,294),(.0,225)])
 TR=dict(
- pec=[(3,.70),(3,1.02),(14,1.105),(42,1.10),(62,1.0),(72,.90),(64,.78),(44,.68),(18,.64)],
+ pec=[(3,.70),(3,1.02),(14,1.105),(42,1.10),(74,1.06),(92,.92),(76,.775),(44,.68),(18,.64)],
  ab1=[(1,.54),(1,.645),(14,.63),(30,.60),(34,.53),(18,.51)],
  ab2=[(1,.40),(1,.525),(18,.495),(35,.515),(36,.40),(18,.38)],
  ab3=[(1,.255),(1,.385),(18,.365),(36,.385),(35,.27),(18,.24)],
@@ -64,7 +64,7 @@ def smooth_path(P,k=2):
     for _ in range(k):P=np.vstack([P[:1],np.stack([.75*P[:-1]+.25*P[1:],.25*P[:-1]+.75*P[1:]],1).reshape(-1,3)[1:-1],P[-1:]])
     return P
 def build(B):
-    SI={}
+    SI={};LN={}
     X=B.S2@(B.S1@B.X);NRM[0]=normals(X,B.Q);J=B.J;bn=B.bn;W=B.S2@(B.S1@B.W);o_={}
     grp=lambda *p:W[:,[k for k,b in enumerate(bn) if b.startswith(p)]].sum(1)
     hy=(J['l-upper-leg']+J['r-upper-leg'])/2;sy=(J['l-shoulder']+J['r-shoulder'])/2;H=sy[1]-hy[1];arm=grp('upperarm','lowerarm','wrist','finger','metac');hand=grp('wrist','finger','metac');foot=grp('foot','toe');head=grp('head')
@@ -93,6 +93,7 @@ def build(B):
         r,_,_=limb(J[c+'knee'],J[c+'ankle'],v3(0,0,1),v3(q,0,0),LL,.045,np.minimum(trunk,(.4-foot)*.1));r['sol']=np.minimum(r['sol'],np.minimum(-r['gl']-.002,-r['gm']-.002));o_.update({m+sd:v for m,v in r.items()})
         ua=np.minimum(side,(grp('upperarm01.'+sd,'upperarm02.'+sd,'shoulder01.'+sd,'clavicle.'+sd)-.03)*.6);a,b=J[c+'shoulder'],J[c+'elbow'];d=nz(b-a);o=nz(v3(q*.6,.8,0)-d*(d@v3(q*.6,.8,0)));f=np.cross(d,o)*q
         r,t,th=limb(a,b,f,o,{**UA,'de':DEL},.042,ua);de=r.pop('de');g=lambda a:np.radians(a)*.042
+        a2,b2=np.array([.128,1.525]),np.array([.176,1.345]);e2=b2-a2;ln_=(e2[0]*(X[:,1]-a2[1])-e2[1]*(X[:,0]*q-a2[0]))/np.linalg.norm(e2);lnf=np.maximum(ln_,(.012-X[:,2])*1.2);LN[sd]=lnf;de=np.minimum(np.maximum(de,np.minimum(np.minimum(lnf,(.050-np.abs(t*.276-.02))*1.),(X[:,2]-.02)*2)),lnf)
         w=t*0+1;r['da']=np.minimum(de,g(48-th+t*30));r['dl']=np.minimum(de,np.minimum(g(th-48-t*30),g(128-th-t*50)));r['dp']=np.minimum(de,g(th-128+t*50));o_.update({m+sd:v for m,v in r.items()})
         a,b=J[c+'elbow'],J[c+'hand'];hc=nz(J[c+'finger-3-1']-b);sp_=J[c+'finger-2-1']-J[c+'finger-5-1'];p0=nz(np.cross(sp_,hc));z=J[c+'finger-3-4']-J[c+'finger-3-1'];p0=p0*np.sign(p0@(z-hc*(z@hc)))
         r,_,_=limb(a,b,p0,sp_,FA,.036,np.minimum(side,np.minimum((arm-.6)*.1,(.35-hand)*.1)));o_.update({m+sd:v for m,v in r.items()})
@@ -101,7 +102,7 @@ def build(B):
         T=o_.pop('trap'+sd);k_=.125*math.pi/180;U=(180-th)/75;um=(yh-(1.08-.05*U))*H*.95;ml=(yh-(.84+.15*U))*H*.9
         o_['tu'+sd]=np.minimum(T,um);o_['tm'+sd]=np.minimum(T,np.minimum(-um,ml));o_['tl'+sd]=np.minimum(T,-ml)
         for m in('lat','sca'):o_[m+sd]=np.minimum(o_[m+sd],-T)
-        T=o_.pop('pec'+sd);cu=(yh-(.965-.055*th/70))*H*.95;o_['pu'+sd]=np.minimum(T,cu);o_['pl'+sd]=np.minimum(T,-cu)
+        T=np.minimum(o_.pop('pec'+sd),np.minimum(-LN[sd],(.85-arm)*.4));cu=(yh-(.965-.055*th/70))*H*.95;o_['pu'+sd]=np.minimum(T,cu);o_['pl'+sd]=np.minimum(T,-cu)
         o_['gme'+sd]=np.minimum(o_['gme'+sd],-o_['tfl'+sd])
     a,b=np.concatenate([np.column_stack([B.Q[:,i],B.Q[:,(i+1)%4]]) for i in range(4)]).T;n=len(X);A=sp.csr_matrix((np.ones(2*len(a)),(np.r_[a,b],np.r_[b,a])),shape=(n,n));A=sp.diags(1/np.asarray(A.sum(1)).ravel())@A
     ks=list(o_);V_=np.clip(np.array([o_[k] for k in ks]).T,-.05,.05)

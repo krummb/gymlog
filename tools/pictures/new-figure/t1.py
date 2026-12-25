@@ -38,7 +38,7 @@ if __name__=='__main__':
     if 'p' in w:
         r=draw('db_shoulder_press',shp,(0,.92,0,1.0,30,8),lambda c,n:Aw(c,(.56,1.22,0),(.56,1.58,0)))
         X=r[1][0];u=X[(abs(X[:,0])<.16)&(X[:,2]>-.12)&(X[:,2]<.25)&(X[:,1]>.3)];bk=X[(X[:,1]>.6)&(X[:,1]<1.1)&(abs(X[:,0])<.14)]
-        print('seat top .465, lowest body',u[:,1].min().round(3),'rest front -.125, back',bk[:,2].min().round(3))
+        print('seat top .440, lowest body',u[:,1].min().round(3),'backrest front -.083, back',bk[:,2].min().round(3))
         for e in(1,0):print('wrist',r[e][1]['wL'].round(3),'shoulder',r[e][1]['sL'].round(3),'grip',r[e][1]['gL'].round(3))
     ns=(['st0','st1','st2','st3'] if 's' in w else [])+(['deadlift'] if 'd' in w else [])+(['db_shoulder_press'] if 'p' in w else [])
     ims=[]
