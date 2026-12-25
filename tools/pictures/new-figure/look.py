@@ -16,8 +16,8 @@ def mscheck(B,groups,fn):
         for i,y in enumerate((0,50,120,180)):
             b=ras(X,N,B.Q,w,w*0,0*X[:,0],'out/look',(0,.93,0,.98,y,3),700);im=np.asarray(shade(b)).copy();im[(b[...,0]==1)&(b[...,7]>.5)]=[245,105,40];W.paste(Image.fromarray(im).crop((90,0,610,700)),(i*520,r*700))
     W.save(fn)
-EX={'torso/torso-vshape-incr':.25,'pelvis/bulge-decr':1.,'torso/torso-muscle-pectoral-decr':.25,'hip/hip-scale-horiz-decr':.25}
-BODY=lambda f=.5:Body(shape(.78,.30,EX,f))
+EX={'torso/torso-vshape-incr':.18,'pelvis/bulge-decr':1.}
+BODY=lambda f=0.:Body(shape(.72,.27,EX,f))
 def posed(B,M,X,cam,hi={},n=1040,name='out/look'):
     N=normals(X,B.Q);w=[np.max([M[m+s] for (m,sd),k in hi.items() if k==lv for s in (sd or 'LR')]+[np.zeros(len(X))],0) for lv in(1,2)]
     return ras(X,N,B.Q,w[0],w[1],0*X[:,0],name,cam,n)
