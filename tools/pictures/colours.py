@@ -1,6 +1,6 @@
 import sys
 from pilot import *
-OVER={'wrist_curl','bench_press'};FORCE=set()
+OVER={'wrist_curl','bench_press'};FORCE=set();DEP=set()
 hx=lambda h:np.array([int(h[i:i+2],16)/255 for i in(1,3,5)])
 # palette: body tint, base/rim/lambert, line colour, equipment
 PAL={'blue':dict(b=hx('#59CCFF'),k=(.17,.80,.17),ln=hx('#A9D4F5'),gf=hx('#5E8FBF'),st=hx('#CCDDEE'),sk=(.16,.50,.34)),
@@ -14,8 +14,9 @@ def comp(n,bg,pal,ba):
     if n not in HOLD:
         b0,q0=load(n,0);B0=b0[...,0]==1;Q0=(q0[...,0]>1)&(q0[...,0]<9);gl=np.zeros(B.shape);gf=np.zeros(B.shape)
         for x0,M0,x1,M1 in((b0,B0,b,B),(q0,Q0,q,Q)):
-            mv=blur((M0&(~M1|(np.abs(x0[...,4]-x1[...,4])>.012))).astype(float),5)>.5;y=x0.copy();y[...,0]=M0;y[...,4]=0;y[...,1:4]=[0,0,1]
-            gl=np.maximum(gl,edges(y,.04,-1)*(blur(mv.astype(float),4)>.35));gf=np.maximum(gf,(mv&M0)*(.35+.65*(1-np.clip(x0[...,3],0,1))))
+            mv=blur((M0&(~M1|(np.abs(x0[...,4]-x1[...,4])>.012))).astype(float),5)>.5;y=x0.copy();y[...,0]=M0
+            if n not in DEP:y[...,4]=0;y[...,1:4]=[0,0,1]
+            gl=np.maximum(gl,edges(y,.012 if n in DEP else .04,-1)*(blur(mv.astype(float),4)>.35));gf=np.maximum(gf,(mv&M0)*(.35+.65*(1-np.clip(x0[...,3],0,1))))
         gl=np.clip(blur(gl,2.2)*2.6,0,1);o=mix(o,gf*.5,c['gf']);o=mix(o,.95*gl,c['ln'])
     L=nz(v(-.5,.95,.7))
     def shp(o,x,M,col,k,a):
@@ -28,7 +29,7 @@ def comp(n,bg,pal,ba):
     o=mix(o,w1*.95,np.clip(np.array([1,.40,.13])*sh,0,1));o=mix(o,w2*.93,np.clip(np.array([1,.78,.24])*sh,0,1))
     o=shp(o,q,qf&B,c['st'],c['sk'],.45)
     if gl is not None:
-        fr=blur((np.minimum(fz(b0,B0),fz(q0,Q0))<np.minimum(zb,zq)-.02).astype(float),3);fr=np.ones_like(fr) if n in FORCE else fr;o=mix(o,gl*fr*(.85 if n in OVER else 0),c['ln'])
+        fr=blur((np.minimum(fz(b0,B0),fz(q0,Q0))<np.minimum(zb,zq)-.02).astype(float),3);fr=np.ones_like(fr) if n in FORCE else fr;o=mix(o,gf*fr*(.40 if n in DEP else 0),c['gf']);o=mix(o,gl*fr*(.85 if n in OVER else 0),c['ln'])
     return o
 def flat(h):return np.ones((1040,1040,3))*hx(h)
 def rgba(n,pal,ba=.96):

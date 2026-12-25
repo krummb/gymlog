@@ -41,6 +41,7 @@ def person(s,hip,up,fwd,legs,arms,hi={},look=None,headc=None):
         s.cone(g(q*.022,.525,-.022),g(q*.14,.487,-.015),.024,.030,.012,W('trap',sd))
         s.ell(g(q*.072,.405,.052),(.092,.080,.048),lf,up,.008,W('pec',sd))
         for y in(.13,.2,.27):s.ell(g(q*.03,y,.060),(.034,.035,.022),lf,up,.005,W('abs',sd))
+        if ('abs','') in hi:s.cone(g(q*.030,.10,.050),g(q*.034,.33,.056),.036,.036,.006,W('abs',sd))
         s.cone(g(q*.066,.13,.030),g(q*.076,.30,.030),.046,.046,.006,W('obl',sd))
         s.cone(g(q*.10,.38,-.03),g(q*.045,.17,-.04),.052,.034,.006,W('lat',sd))
         s.cone(g(q*.028,.06,-.056),g(q*.028,.36,-.056),.028,.03,.006,W('erec',sd))
@@ -66,6 +67,7 @@ def person(s,hip,up,fwd,legs,arms,hi={},look=None,headc=None):
         # arm
         wr,pole,hd=arms[sd][:3];pn=arms[sd][3] if len(arms[sd])>3 else None;cu=arms[sd][4] if len(arms[sd])>4 else .12;sh=g(q*.182,.465,-.005);wr=v(*wr);el,n=ik(sh,wr,.29,.26,v(*pole));J['s'+sd],J['e'+sd],J['w'+sd]=sh,el,wr
         s.ell(sh+(el-sh)*.12+lf*q*.008,(.056,.075,.058),lf,nz(sh-el) if abs(nz(sh-el).dot(lf))<.9 else up,.006,W('delt',sd)) if 0 else s.cone(sh+lf*q*.004,sh+(el-sh)*.38,.06,.03,.006,W('delt',sd))
+        if ('rdelt','') in hi:s.ell(sh+lf*q*.012-fwd*.032+up*.006,(.060,.050,.040),lf,up,.008,W('rdelt',sd))
         if ('rdelt',sd) in hi:s.ell(sh+lf*q*.034-fwd*.012+up*.004,(.044,.062,.052),lf,up,.008,W('rdelt',sd))
         s.cone(sh,el,.035,.031,.012);b=-n
         s.cone(sh+(el-sh)*.32+b*.016,sh+(el-sh)*.8+b*.01,.032,.024,.006,W('bi',sd));s.cone(sh+(el-sh)*.25-b*.016,sh+(el-sh)*.8-b*.01,.033,.022,.006,W('tri',sd))

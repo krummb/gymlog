@@ -16,7 +16,7 @@ def pack(e):
     s=S();a=math.radians(5);ys=lambda x:.20+math.tan(a)*x;h=v(0,ys(0)+.905,0);up=nz(v(.07,1,0));fw=nz(v(1,-.07,0));g=lambda x,y,z:h+up*y+fw*z+v(0,0,x)
     J=person(s,h,up,fw,{'L':((.25,ys(.25)+.088,-.09),(1,0,0),(1,.10,0)),'R':((-.32,ys(-.32)+.150,.09),(1,0,0),(.80,-.60,0))},{'L':((-.17,1.12,-.25),(-1,-.3,-.2),(.1,-1,0),(0,0,1),.35),'R':((.20,1.14,.24),(-1,-.5,.2),(.5,-.7,0),(0,0,-1),.35)},{('glute',''):1})
     s.box(g(0,.225,-.205),v(.10,.235,.155),.05,X=fw,Y=up);s.box(g(0,.14,-.32),v(.028,.12,.11),.025,X=fw,Y=up,mat=3)
-    s.ell(g(0,.075,-.008),(.182,.030,.142),v(0,0,1),up,k=0,mat=3)
+    s.ell(g(0,.075,-.008),(.186,.044,.146),v(0,0,1),up,k=0,mat=3)
     for q in(-1,1):
         P_=[g(q*.085,.44,-.12),g(q*.09,.535,-.02),g(q*.09,.46,.088),g(q*.12,.30,.075),g(q*.135,.17,-.07)]
         for x,y in zip(P_,P_[1:]):s.cone(x,y,.017,.017,mat=3)
@@ -43,9 +43,9 @@ def ank(e):
     s.box(v(wx+.035,.88,-.10),v(.035,.88,.42));return s,J
 def neck(e):
     s=S();h=v(0,.5,0)
-    J=person(s,h,v(0,1,0),v(1,0,0),{'R':((.42,.085,.10),(1,1,0),(1,0,0)),'L':((.42,.085,-.10),(1,1,0),(1,0,0))},{'R':((.160,1.165,.035),(1,-.9,.25),(-.10,1,0),(-1,-.1,0),.12),'L':((.28,.60,-.15),(-1,-.3,-.4),(1,-.1,0),D,.2)},{('neckf',''):1},look=v(-.03,1,0));return s,J
+    J=person(s,h,v(0,1,0),v(1,0,0),{'R':((.42,.085,.10),(1,1,0),(1,0,0)),'L':((.42,.085,-.10),(1,1,0),(1,0,0))},{'R':((.163,1.212,.025),(1,-.9,.25),(-.50,.866,0),(-.866,-.50,0),.24),'L':((.28,.60,-.15),(-1,-.3,-.4),(1,-.1,0),D,.2)},{('neckf',''):1},look=v(-.03,1,0));return s,J
 def bandrot(e):
-    s=S();h=v(0,1.0,0);sh=h+v(-.182,.465,-.005);el=sh+v(.05,-.284,.02);d=nz(v(-.62,0,.78) if e else v(.80,0,.52));wr=el+d*.26;pn=nz(v(.78,0,.62) if e else v(.52,0,-.80))
+    s=S();h=v(0,1.0,0);sh=h+v(-.182,.465,-.005);el=sh+v(.05,-.284,.02);d=nz(v(-.62,0,.78) if e else v(.70,0,.72));wr=el+d*.26;pn=nz(v(.78,0,.62) if e else v(.72,0,-.70))
     J=person(s,h,v(0,1,0),v(*Z3),{'R':((-.10,.15,0),(0,0,1),(0,0,1)),'L':((.10,.15,0),(0,0,1),(0,0,1))},{'R':(tuple(wr),D,tuple(d),tuple(pn),1),'L':((.27,.95,.05),(.5,0,-1),(0,-1,.1),(-1,0,0),.25)},{('rdelt','R'):1} if e else {})
     a=wr+d*.088+pn*.028;b=v(.80,el[1],.16);X=nz(b-a);s.box((a+b)/2,v(np.linalg.norm(b-a)/2,.022,.0035),.003,X=X,Y=nz(v(0,1,0)-X*X[1]),mat=3)
     if e:s.box(v(.84,1.0,.16),v(.035,1.0,.035))
@@ -69,12 +69,12 @@ def fing(e):
 B3=dict(cardio_z2=(bike,(.16,.95,0,1.02,-12,5)),backpack_walk=(pack,(.12,1.02,0,1.06,-14,6)),prone_leg_curl=(prone,(.26,.62,0,1.13,12,10)),dead_hang=(hang,(0,1.32,0,1.32,18,2)),ankle_mobility=(ank,(-.12,.78,0,.92,-14,5)),
  neck_iso=(neck,(.07,1.10,0,.44,-10,4)),band_ext_rotation=(bandrot,(.06,1.24,.10,.60,6,36)),reverse_wrist_curl=(rwcurl,(.46,.52,0,.46,32,14)),forearm_rotation=(frot,(-.12,1.22,.12,.44,34,16)),finger_extension=(fing,(0,1.02,0,.24,-14,6)))
 P.update(B3);HOLD|={'cardio_z2','backpack_walk','dead_hang','neck_iso'}
-FORCE.add('finger_extension')
+FORCE.add('finger_extension');DEP.add('band_ext_rotation')
 OVER|={'reverse_wrist_curl','forearm_rotation','finger_extension','band_ext_rotation'}
 AR.update(cardio_z2=lambda c,n:Aw(c,(.22,.60,.2),(.40,.16,.2),-14),backpack_walk=lambda c,n:Aw(c,(.24,.90,.1),(.58,.93,.1)),prone_leg_curl=lambda c,n:Aw(c,(1.0,.66,.1),(.62,1.12,.1),20),dead_hang=lambda c,n:'',
- ankle_mobility=lambda c,n:Aw(c,(-.34,.40,.1),(-.06,.40,.1)),neck_iso=lambda c,n:Aw(c,(-.12,1.385,0),(.04,1.385,0))+Aw(c,(.32,1.385,0),(.16,1.385,0)),
+ ankle_mobility=lambda c,n:Aw(c,(-.34,.40,.1),(-.06,.40,.1)),neck_iso=lambda c,n:Aw(c,(-.27,1.262,0),(-.10,1.262,0))+Aw(c,(.36,1.262,0),(.19,1.262,0)),
  band_ext_rotation=lambda c,n:Aw(c,(.12,1.10,.40),(-.46,1.10,.36),16),reverse_wrist_curl=lambda c,n:Aw(c,(.90,.36,.07),(.89,.58,.07),16),
- forearm_rotation=lambda c,n:Aw(c,(-.20,1.44,.35),(-.46,1.21,.35),-22,True),finger_extension=lambda c,n:Aw(c,(-.105,1.10,0),(-.165,1.135,0))+Aw(c,(.072,1.185,0),(.128,1.215,0)))
+ forearm_rotation=lambda c,n:Aw(c,(-.20,1.44,.35),(-.46,1.21,.35),22,True),finger_extension=lambda c,n:Aw(c,(-.105,1.10,0),(-.165,1.135,0))+Aw(c,(.072,1.185,0),(.128,1.215,0)))
 if __name__=='__main__':
     from overview import sheet
     ns=[a for a in sys.argv[1:] if a!='-p'] or list(B3)
