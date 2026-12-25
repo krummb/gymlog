@@ -58,21 +58,19 @@ def person(s,hip,up,fwd,legs,arms,hi={},look=None,headc=None,bend=0,twist=0):
     for q in(-1,1):
         s.cone(hc-hu*.045-hf*.012+hs*q*.050,hc-hu*.084+hf*.040+hs*q*.018,.014,.012,.006)   # jaw
         s.ell(hc-hu*.012-hf*.012+hs*q*.070,(.008,.027,.016),hs,hu,.002)     # ear
-        s.ell(hc-hu*.006+hf*.062+hs*q*.030,(.020,.011,.012),hs,hu,.005)     # brow and cheek
-    s.cone(hc+hu*.002+hf*.080,hc-hu*.034+hf*.095,.007,.011,.004)            # nose
-    s.ell(hc-hu*.056+hf*.078,(.021,.010,.009),hs,hu,.004)                   # mouth area
+    s.ell(hc-hu*.004+hf*.040,(.050,.066,.046),hs,hu,.008)                   # smooth front
     J['head']=hc;J['hip']=hip;J['neck']=g(0,.5,0)
     if ('abs','') in hi:
         for q in(-1,1):s.cone(g(q*.032,.09,.052),g(q*.036,.31,.066),.034,.036,k2*.6,W('abs','L'))
     for sd,q in(('L',1),('R',-1)):
-        s.cone(g(q*.026,.575,-.028),g(q*.135,.494,-.016),.032,.032,.010,W('trap',sd))
+        s.cone(g(q*.026,.575,-.028),g(q*.140,.494,-.016),.034,.033,.010,W('trap',sd))
         s.cone(g(q*.022,.490,.050),g(q*.145,.503,.014),.009,.009,.006)      # collarbone
         s.cone(g(q*.040,.600,-.004),g(q*.016,.497,.052),.013,.011,.006,W('neckf',sd) if ('neckf','') in hi else (0,0))
-        s.ell(g(q*.070,.408,.050),(.086,.066,.036),*ax(.408),.009,W('pec',sd))
+        s.ell(g(q*.070,.408,.050),(.087,.067,.038),*ax(.408),.009,W('pec',sd))
         s.cone(g(q*.110,.430,.044),g(q*.150,.448,.014),.032,.028,.008,W('pec',sd))
         for y,r in((.125,.034),(.190,.034),(.250,.033)):s.ell(g(q*.030,y,.055+.10*(y-.125)),(.031,.036,.020),*ax(y),.007,W('abs',sd))
         s.cone(g(q*.078,.120,.018),g(q*.096,.285,.022),.036,.036,.009,W('obl',sd))
-        s.cone(g(q*.128,.400,-.036),g(q*.062,.175,-.046),.044,.030,.009,W('lat',sd));s.cone(g(q*.132,.360,-.020),g(q*.100,.230,-.034),.034,.026,.009,W('lat',sd))
+        s.cone(g(q*.128,.400,-.036),g(q*.062,.175,-.046),.046,.030,.009,W('lat',sd));s.cone(g(q*.132,.360,-.020),g(q*.100,.230,-.034),.034,.026,.009,W('lat',sd))
         if B_ or T_:
             for a_ in range(8):s.cone(g(q*.030,.05+.044*a_,-.054),g(q*.030,.094+.044*a_,-.054),.030,.030,.008 if a_==0 else .003,W('erec',sd))
         else:s.cone(g(q*.030,.05,-.050),g(q*.030,.40,-.056),.030,.030,.009,W('erec',sd))
@@ -83,16 +81,16 @@ def person(s,hip,up,fwd,legs,arms,hi={},look=None,headc=None,bend=0,twist=0):
         an,pole,ft=legs[sd];h=g(q*.09,0,0);an=v(*an);kn,n=ik(h,an,.435,.425,v(*pole));J['h'+sd],J['k'+sd],J['a'+sd]=h,kn,an
         d=nz(kn-h);out=np.cross(n,d);out=out*(1 if out.dot(lf*q)>0 else -1) if abs(out.dot(lf*q))>.05 else np.cross(n,d);ou=nz(out)
         L=lambda t,f=0,o=0:h+(kn-h)*t+n*f+ou*o
-        s.cone(h,kn,.064,.042,k1)
-        s.cone(L(.10,.026,.004),L(.80,.022,0),.046,.030,k2,W('quad',sd))              # rectus
-        s.cone(L(.22,.012,.036),L(.84,.016,.022),.040,.024,k2,W('quad',sd))           # outer quad
-        s.cone(L(.50,.016,-.026),L(.88,.018,-.024),.028,.026,k2,W('quad',sd))         # inner teardrop
-        s.cone(L(.12,-.026,.018),L(.92,-.026,.022),.046,.020,k2,W('ham',sd));s.cone(L(.12,-.028,-.018),L(.92,-.026,-.022),.044,.019,k2,W('ham',sd))
+        s.cone(h,kn,.061,.040,k1)
+        s.cone(L(.10,.028,.004),L(.86,.020,0),.045,.028,.006,W('quad',sd))              # rectus
+        s.cone(L(.18,.012,.036),L(.88,.014,.020),.039,.023,.006,W('quad',sd))           # outer quad
+        s.cone(L(.42,.014,-.024),L(.90,.016,-.020),.027,.025,.006,W('quad',sd))         # inner teardrop
+        s.cone(L(.12,-.027,.018),L(.98,-.018,.020),.044,.019,.006,W('ham',sd));s.cone(L(.12,-.029,-.018),L(.98,-.018,-.020),.042,.018,.006,W('ham',sd))
         s.cone(L(.04,.012,-.038),L(.66,.004,-.026),.046,.026,k2,W('add',sd))
         s.ell(kn+n*.026,(.025,.031,.021),nz(np.cross(d,n)),d,.005)                    # kneecap
         d2=nz(an-kn);n2=nz(n-d2*n.dot(d2));o2=np.cross(n2,d2);M=lambda t,f=0,o=0:kn+(an-kn)*t+n2*f+o2*o
         s.cone(kn,M(.45),.041,.034,k1);s.cone(M(.45),an,.034,.027,k1)
-        for o in(.020,-.020):s.cone(M(.10,-.020,o),M(.34,-.026,o),.030,.034,k2,W('calf',sd));s.cone(M(.34,-.026,o),M(.66,-.012,o*.4),.033,.017,k2,W('calf',sd))
+        for o in(.020,-.020):s.cone(M(.0,-.014,o*.8),M(.28,-.026,o),.024,.034,.006,W('calf',sd));s.cone(M(.28,-.026,o),M(.72,-.010,o*.3),.034,.016,.006,W('calf',sd))
         s.cone(M(.10,.016,.010),M(.70,.010,.004),.028,.018,k2,W('tib',sd));s.cone(M(.62,-.020),an-n2*.026+d2*.02,.012,.011,.004)
         ft=nz(v(*ft));dn=nz(d2-ft*d2.dot(ft)) if abs(d2.dot(ft))<.97 else d2;sw=nz(np.cross(ft,dn))
         for o in(-1,1):s.ell(an+sw*o*.026,(.012,.016,.014),sw,dn,.004)                # ankle bones
@@ -105,18 +103,19 @@ def person(s,hip,up,fwd,legs,arms,hi={},look=None,headc=None,bend=0,twist=0):
         # arm
         wr,pole,hd=arms[sd][:3];pn=arms[sd][3] if len(arms[sd])>3 else None;cu=arms[sd][4] if len(arms[sd])>4 else .12;sh=g(q*.178,.462,-.008);wr=v(*wr);el,n=ik(sh,wr,.29,.26,v(*pole));J['s'+sd],J['e'+sd],J['w'+sd]=sh,el,wr
         u=nz(el-sh);b=-n;fr_=nz(fc-u*fc.dot(u)) if abs(u.dot(fc))<.93 else nz(np.cross(u,lc)*q);la=nz(np.cross(u,fr_));la=la*(1 if la.dot(lc*q)+.3*la.dot(uc)>0 else -1)
-        s.cone(sh,el,.034,.028,k1)
-        for a_,m_ in((la*.016,'delt'),(fr_*.020+la*.004,'delt'),(-fr_*.020+la*.004,'rdelt')):
+        s.cone(sh,el,.034,.029,k1)
+        for a_,m_ in((la*.017,'delt'),(fr_*.021+la*.004,'delt'),(-fr_*.021+la*.004,'rdelt')):
             w_=W('delt',sd) if m_=='delt' else tuple(max(x,y) for x,y in zip(W('delt',sd),W('rdelt',sd)))
-            s.cone(sh+a_+uc*.004,sh+u*.125+la*.014,.040,.018,k2,w_)
-        s.cone(sh+u*.085+b*.018,sh+u*.200+b*.018,.026,.027,k2,W('bi',sd));s.cone(sh+u*.200+b*.018,sh+u*.262+b*.010,.027,.016,k2,W('bi',sd))
-        s.cone(sh+u*.060-b*.018,sh+u*.170-b*.019,.028,.029,k2,W('tri',sd));s.cone(sh+u*.170-b*.019,sh+u*.268-b*.010,.029,.016,k2,W('tri',sd))
-        s.ell(el-b*.014,(.016,.016,.016),lc,uc,.004)                                  # elbow
+            s.cone(sh+a_+uc*.004,sh+u*.135+la*.012,.040,.017,.007,w_)
+        def chain(pts,w):
+            for (p,r),(p2,r2) in zip(pts,pts[1:]):s.cone(p,p2,r,r2,.006,w)
+        chain([(sh+u*.070+b*.014,.024),(sh+u*.165+b*.018,.028),(sh+u*.275+b*.006,.020)],W('bi',sd))
+        chain([(sh+u*.045-b*.015,.028),(sh+u*.140-b*.018,.030),(sh+u*.280-b*.006,.020)],W('tri',sd))
         hd=nz(v(*hd));fa=nz(wr-el);pn=v(*pn) if pn is not None else (-lc*q)
         pn=nz(pn-hd*pn.dot(hd)) if abs(nz(pn).dot(hd))<.97 else nz(np.cross(hd,uc));pf=nz(pn-fa*pn.dot(fa));sf=np.cross(fa,pf)
-        s.cone(el,wr,.031,.022,k1)
-        s.cone(el+fa*.012+pf*.012,el+fa*.085+pf*.014,.026,.029,k2,W('flex',sd));s.cone(el+fa*.085+pf*.014,el+fa*.190+pf*.006,.029,.017,k2,W('flex',sd))
-        s.cone(el+fa*.012-pf*.012,el+fa*.080-pf*.014,.025,.027,k2,W('ext',sd));s.cone(el+fa*.080-pf*.014,el+fa*.185-pf*.006,.027,.017,k2,W('ext',sd))
+        s.cone(el,wr,.030,.022,k1)
+        chain([(el-u*.010+pf*.003,.024),(el+fa*.075+pf*.011,.029),(el+fa*.215+pf*.003,.018)],W('flex',sd))
+        chain([(el-u*.010-pf*.003,.024),(el+fa*.070-pf*.011,.027),(el+fa*.210-pf*.003,.018)],W('ext',sd))
         hand(s,wr,hd,pn,cu,q)
         J['f'+sd]=wr+hd*.16
     return J

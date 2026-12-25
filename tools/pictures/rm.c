@@ -26,7 +26,7 @@ static f map(V p,int*mat){
     if(q[1]>1.5f){if(e<o){o=e;om=q[1];}}
     else{f k=q[2]*4,h=fmaxf(k-fabsf(d-e),0)/k;d=fminf(d,e)-h*h*k*.25f;}}
   if(mat)*mat=o<d?om:1;return fminf(o,d);}
-static void wts(V p,f*a,f*b){f d=map(p,0);*a=*b=0;for(int i=0;i<N;i++){const f*q=P+i*NP;if(q[1]<1.5f&&(q[3]>0||q[4]>0)){f e=prim(q,p)-d;f t=1-cl((e-.009f)/.005f,0,1);t=t*t*(3-2*t);*a=fmaxf(*a,t*q[3]);*b=fmaxf(*b,t*q[4]);}}}
+static void wts(V p,f*a,f*b){f d=map(p,0);*a=*b=0;for(int i=0;i<N;i++){const f*q=P+i*NP;if(q[1]<1.5f&&(q[3]>0||q[4]>0)){f e=prim(q,p)-d;f t=1-cl((e-.012f)/.005f,0,1);t=t*t*(3-2*t);*a=fmaxf(*a,t*q[3]);*b=fmaxf(*b,t*q[4]);}}}
 int main(int c,char**s){ // prims out n cx cy cz half yaw pitch
   FILE*F=fopen(s[1],"rb");fseek(F,0,2);N=ftell(F)/4/NP;rewind(F);P=malloc(N*NP*4);if(!fread(P,4,N*NP,F))return 1;fclose(F);
   int n=atoi(s[3]);V C=v(atof(s[4]),atof(s[5]),atof(s[6]));f H=atof(s[7]),yw=atof(s[8])*M_PI/180,pt=atof(s[9])*M_PI/180;
