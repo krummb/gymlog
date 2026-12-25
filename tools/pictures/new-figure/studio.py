@@ -46,7 +46,7 @@ def draw(n,f,cam,ar,hold=False,N=1040):
             q=render(s,f'P_{n}_{e}q',cam,N);qm=(q[...,0]>1)&(q[...,0]<9)
             from scipy.spatial import cKDTree      # contact shadow of the body on the equipment
             C_=v(*cam[:3]);y_,p_=math.radians(cam[4]),math.radians(cam[5]);bk=v(math.sin(y_)*math.cos(p_),math.sin(p_),math.cos(y_)*math.cos(p_));R_=v(math.cos(y_),0,-math.sin(y_));U_v=np.cross(bk,R_);iy,ix=np.where(qm)
-            wp=C_+((ix+.5)/N*2-1)[:,None]*cam[3]*R_+(1-(iy+.5)/N*2)[:,None]*cam[3]*U_v+(3-q[iy,ix,4])[:,None]*bk;d_=cKDTree(X[::3]).query(wp,distance_upper_bound=.12)[0];ao=np.zeros(qm.shape);ao[iy,ix]=np.exp(-np.maximum(d_-.004,0)/.028);np.save(f'out/P_{n}_{e}ao.npy',ao.astype('f4'));qa=np.where(q[...,0]==9,(1-q[...,5])*.6+(1-q[...,6])*.25,0)
+            wp=C_+((ix+.5)/N*2-1)[:,None]*cam[3]*R_+(1-(iy+.5)/N*2)[:,None]*cam[3]*U_v+(3-q[iy,ix,4])[:,None]*bk;d_=cKDTree(X[::3]).query(wp,distance_upper_bound=.12)[0];print('   nearest equipment cm',round(d_.min()*100,1),flush=True) if e else 0;ao=np.zeros(qm.shape);ao[iy,ix]=np.exp(-np.maximum(d_-.004,0)/.028);np.save(f'out/P_{n}_{e}ao.npy',ao.astype('f4'));qa=np.where(q[...,0]==9,(1-q[...,5])*.6+(1-q[...,6])*.25,0)
         elif os.path.exists(qf):os.remove(qf);qa=0
         else:qa=0
         sh=np.clip(floor(X,cam,N)+qa,0,1);fl=~bd&(sh>.004);b[...,0]=np.where(fl,9,b[...,0]);b[...,5]=np.where(fl,1-sh/.85,1);b[...,6]=np.where(fl,1-sh/.85,1)
@@ -95,9 +95,12 @@ def comp(n,bg):
         for k_ in(3,-3):ed_=np.maximum(ed_,(np.roll(zz,k_,ax)-zz>.05)*B1)
     prox=np.clip(blur(ed_,11)*3.4,0,1);f=(1-ns)**1.7*(.12+.88*prox);ls=np.clip(b[...,1:4]@L,0,1);h=np.clip(b[...,1:4]@nz(v(-.35,.55,1)),0,1)**26
     hot=np.clip(a1+a2,0,1);al=np.clip(SK0+SK1*f,0,.92)*(1-.80*hot);sc=np.clip(SKIN*(.50+.62*f+.26*ls)[...,None],0,1);o=mx(o,aa(B1)*al,sc);o=mx(o,aa(B1)*h*.05*np.clip(m[...,6],0,1),np.array([.86,.96,1.]))
+    if n in FRONTB:
+        fr=blur((B1&(np.minimum(fz(b0,B0),fz(q0,Q0))<np.minimum(zb,zq)-.02)).astype(float),1.2);o=mx(o,gf*.35*fr,c['gf']);o=mx(o,.95*np.clip(blur(gl,2.2)*2.6,0,1)*fr,c['ln'])
     g=np.clip(blur(a1*Bf,15)*.30,0,1)*(1-a1*Bf);o=mx(o,g,np.array([1,.42,.14]))
     return eq(o,Q&(zq<zb)&B1,.96)
 FRONT={'db_bench','one_arm_row'}
+FRONTB=set()      # start outline also in front of the figure (PT's wish: the start lies in front of the belly)
 SK0,SK1=.10,.95
 def rgba(n):
     k=comp(n,np.zeros((1040,1040,3)));w=comp(n,np.ones((1040,1040,3)));a=np.clip(1-(w-k).mean(-1),0,1);c=np.where(a[...,None]>.003,k/np.maximum(a,.003)[...,None],0)

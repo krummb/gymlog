@@ -52,7 +52,7 @@ def low(s,e):return lowp(),{('quad','R'):1,('glute','R'):2}
 def rowp(e):
     t=math.radians(12);up=v(math.cos(t),math.sin(t),0);fw=v(up[1],-up[0],0);h=v(-.10,BT+.040+TH*.995,0);sx=h[0]+.478*math.cos(t)
     def mk(cy,wx):
-        c=v(-.005,.800,.250) if e else v(sx+.02,cy,.215)
+        c=v(-.075,.818,.250) if e else v(sx+.02,cy,.215)
         return dict(hip=h,up=up,fwd=fw,legs={'L':((h[0]-SH_+.0,BT+.055,-.10),(1,-.6,0),(-1,-.20,0)),'R':((-.09,.076,.215),(1,0,.1),(1,0,.12))},arms={'L':((wx,BT+.034,-.165),(-1,0,-.4),(1,0,0),(0,-1,0),-.17),'R':(grip(c,D,(0,0,-1)),(-1,.9,.15),D,(0,0,-1),1)},look=v(.95,.31,0)),c
     f=lambda J,cy,wx:[(ang(J['sL'],J['eL'],J['wL'])-168)/8+20*np.linalg.norm(J['wL']-v(wx,BT+.034,-.165)),0 if e else (ang(J['sR'],J['eR'],J['wR'])-171)/8+30*np.linalg.norm(J['gR']-v(sx+.02,cy,.215)),(wx-J['sL'][0])*1]
     x=res(lambda *x:mk(*x)[0],f,[.42,sx+.06],.01);return mk(*x)

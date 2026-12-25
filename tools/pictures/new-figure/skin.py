@@ -56,7 +56,7 @@ def normals(X,Q):
     for k in range(4):np.add.at(N,Q[:,k],n)
     return N/(np.linalg.norm(N,axis=1)[:,None]+1e-12)
 class Body:
-    chin=1.640;chest=14
+    chin=1.622;chest=14
     def __init__(s,X,height=1.84,faceless=True):
         ids=np.array(sorted(G['body']));h=X[ids,1].max()-X[ids,1].min();X=X*height/h;c=cubes(X);y0=X[ids,1].min();X=X-[0,y0,0]
         s.J={k:p-[0,y0,0] for k,p in c.items()}
@@ -89,11 +89,13 @@ class Body:
         z0=.045;pol=lambda P:(np.column_stack([P[:,1]*1.,np.arctan2(P[:,0],P[:,2]-z0)*.09]),np.hypot(P[:,0],P[:,2]-z0))
         q,r=pol(X);near=np.asarray(A@A@A@A@S.astype(float)).ravel()>0
         K=(~S)&near&(X[:,1]>1.615)&(X[:,2]>z0)&(r>.055)&(abs(q[:,1])<.09*1.75)
-        c=np.array([(1.745,.153),(1.72,.156),(1.695,.157),(1.665,.1555),(1.64,.1545)]);cq=np.column_stack([c[:,0],0*c[:,0]])
+        c=np.array([(1.745,.153),(1.72,.1550),(1.695,.1545),(1.665,.1505),(1.64,.1435),(1.622,.1350)]);cq=np.column_stack([c[:,0],0*c[:,0]])
         f=RI(np.r_[q[K],cq],np.r_[r[K],c[:,1]-z0],kernel='thin_plate_spline',smoothing=2e-6);qi,_=pol(Y[I]);ri=f(qi);th=qi[:,1]/.09
         Y[I]=np.column_stack([np.sin(th)*ri,Y[I,1],z0+np.cos(th)*ri]);b=S|near
         for _ in range(6):
             Z=A@Y/np.asarray(A.sum(1));Y=np.where((b&(X[:,1]>1.60)&(r>.055))[:,None],.5*Y+.5*np.asarray(Z),Y)
+        d=np.linalg.norm((Y-np.array([0,1.622,.118]))/[.060,.040,.050],axis=1);m=np.clip(1.25-d,0,1)[:,None]      # soft, rounded chin
+        for _ in range(70):Y=Y+m*.6*(np.asarray(A@Y/np.asarray(A.sum(1)))-Y)
         s.X=Y;s.face=S
     def plain(s):
         """neutral, doll-like surface: plain pelvis front, flat nipples and navel"""
@@ -233,16 +235,24 @@ def pose(B,hip,up,fwd,legs,arms,look=None,headc=None,bend=0,twist=0,shrug=1.,fin
         tw=swing(HF@nz(r2),d2)@HF;setb('lowerarm02.'+sd,mix(F2,tw,.62),J[c+'hand'],wr)
         for k in range(1,5):setb(f'metacarpal{k}.{sd}',HF,J[c+'hand'],wr)
         hx=nz(np.cross(HF@hc0,HF@p0))
+        X6=A_[5] if len(A_)>5 else None
+        P['tips'+sd]=[]
         for k in range(2,6):
-            Rp=HF;o=ap('wrist.'+sd,J[f'{c}finger-{k}-1']);ang=0
+            HK,hk,ck=HF,hx,cu
+            if X6:S6=Ro.from_rotvec((HF@p0)*math.radians(X6[0][k-2])*-q).as_matrix();HK=S6@HF;hk=S6@hx;ck=X6[1][k-2]
+            o=ap('wrist.'+sd,J[f'{c}finger-{k}-1']);ang=0
             for m,g in((1,42),(2,70),(3,75)):
-                ang+=cu*g;Rn=Ro.from_rotvec(hx*math.radians(ang)).as_matrix()@HF;setb(f'finger{k}-{m}.{sd}',Rn,J[f'{c}finger-{k}-{m}'],o);o=ap(f'finger{k}-{m}.{sd}',J[f'{c}finger-{k}-{m+1}'])
+                ang+=ck*g;Rn=Ro.from_rotvec(hk*math.radians(ang)).as_matrix()@HK;setb(f'finger{k}-{m}.{sd}',Rn,J[f'{c}finger-{k}-{m}'],o);o=ap(f'finger{k}-{m}.{sd}',J[f'{c}finger-{k}-{m+1}'])
+            P['tips'+sd].append(o)
         # thumb: closes across the fingers (targets in the hand frame: along the hand, out from the palm, toward the little finger)
         s0_=nz(J[c+'finger-5-1']-J[c+'finger-2-1']);s0_=nz(s0_-hc0*(s0_@hc0)-p0*(s0_@p0));C0=np.column_stack([hc0,p0,s0_]);T0=[J[f'{c}finger-1-{m}'] for m in(1,2,3,4)]
-        T1=[T0[0]]+[J[c+'hand']+C0@v3(*x) for x in(((.062,.032,-.045),(.098,.054,-.040),(.112,.068,-.014)) if cu>=0 else ((.070,.010,-.050),(.106,.012,-.070),(.137,.012,-.080)))];o=T0[0];Rt=np.eye(3)
+        T1=[T0[0]]+[J[c+'hand']+C0@v3(*x) for x in(((.062,.032,-.045),(.098,.054,-.040),(.112,.068,-.014)) if cu>=0 else ((.070,.010,-.050),(.106,.012,-.070),(.137,.012,-.080)))]
+        if X6:T1=[T0[0]]+[J[c+'hand']+C0@v3(*x) for x in X6[2]]
+        o=T0[0];Rt=np.eye(3)
         for m in(1,2,3):
-            a_,b_=T0[m]-T0[m-1],T1[m]-T1[m-1];ct_=cu if cu>=0 else min(1,-cu/.15);dn_=nz(nz(a_)*(1-ct_)+nz(b_)*ct_);Rt=swing(nz(Rt@a_),dn_)@Rt
+            a_,b_=T0[m]-T0[m-1],T1[m]-T1[m-1];ct_=1 if X6 else cu if cu>=0 else min(1,-cu/.15);dn_=nz(nz(a_)*(1-ct_)+nz(b_)*ct_);Rt=swing(nz(Rt@a_),dn_)@Rt
             setb(f'finger1-{m}.{sd}',HF@Rt,T0[m-1],HF@(o-J[c+'hand'])+wr);o=o+dn_*np.linalg.norm(a_)
+        P['tips'+sd].append(HF@(T1[3]-J[c+'hand'])+wr)
         P['s'+sd],P['e'+sd],P['w'+sd]=sh,el,wr;P['g'+sd]=wr+nz(hd)*.108+nz(pn-nz(hd)*(pn@nz(hd)))*.031
     if not fine:return None,P
     # ---- skin: dual quaternions, then keep the detail while smoothing the joints
