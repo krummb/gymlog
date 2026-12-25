@@ -21,4 +21,6 @@ Rules: end position solid, start position as an outline, arrow between. Holds an
 
 Pose rules come from the skating chat: project doc `picture-review.md`.
 
-`body2.py` (2026-12-25): test of a more natural, slim figure. Not in use until the user approves it. `test2.py` and `cmp2.py` draw the comparison.
+`all.py` draws everything (`python3 all.py`, one: `python3 all.py side_plank`, quick preview: add `-p`). Allow about 45 minutes for all 51.
+
+`body.py` is the natural slim figure (user's choice, 2026-12-25). `body_cartoon.py` is the first figure, kept for reference.
