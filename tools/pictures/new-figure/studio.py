@@ -6,7 +6,7 @@ import skin,os
 from look import BODY,posed
 from skin import masks,pose,normals,ras,rot
 import pickle
-from muscles import build,field,relief,strands
+from muscles import build,field,relief,strands,SETS,OV
 F='out/BODY.pkl'
 if os.path.exists(F) and os.path.getmtime(F)>max(os.path.getmtime(f) for f in('skin.py','mesh.py','look.py','muscles.py')):B,D_=pickle.load(open(F,'rb'))
 else:
@@ -21,18 +21,22 @@ def grip(c,hd,pn):hd=nz(v(*hd));pn=nz(v(*pn)-hd*(hd@v(*pn)));return tuple(v(*c)-
 def floor(X,cam,n):
     k=np.exp(-np.clip(X[:,1],0,9)/.05);Y=X.copy();Y[:,1]=.002*k;b=ras(Y,np.tile([0,1.,0],(len(X),1)),B.Q,k,k*0,k*0,'out/fl',cam,n);return blur(b[...,7]*(b[...,0]==1),14)*.9
 DEEP=.0060
-FIB=strands(B,D_)
+FIB,OF=strands(B,D_)
 W_=B.S2@(B.S1@B.W);LIMW=1-np.clip(W_[:,[i for i,b in enumerate(B.bn) if not b.startswith(('root','pelvis','spine','neck','clavicle','shoulder','upper','lower','breast'))]].sum(1)*1.7,0,1)
-Y0=(B.S2@(B.S1@B.X))[:,1];LIMW*=1-np.clip((Y0-B.J['neck'][1]-.0)/.05,0,1)
-_X0=B.S2@(B.S1@B.X);_h=B.J['l-upper-leg'];CRE=np.exp(-(((np.abs(_X0[:,0])-.075)/.065)**2+((_X0[:,1]-_h[1]+.01)/.075)**2+((_X0[:,2]-_h[2]-.09)/.07)**2)**2)      # front hip fold: inner layer stays at the skin
+Y0=(B.S2@(B.S1@B.X))[:,1];LIMW*=1-np.clip((Y0-B.J['neck'][1]-.055)/.05,0,1)
+_X0=B.S2@(B.S1@B.X);_h=B.J['l-upper-leg'];CRE=np.exp(-(((np.abs(_X0[:,0])-.115)/.085)**2+((_X0[:,1]-_h[1]-.005)/.080)**2+((_X0[:,2]-_h[2]-.075)/.085)**2)**2)      # front hip fold: inner layer stays at the skin
 BEL=np.clip(np.max([D_[f'ab{i}{s}'] for i in(1,2,3,4) for s in'LR']+[D_[f'ser{i}{s}'] for i in(1,2,3) for s in'LR'],0)/.006+.5,0,1)      # belly and ribs: quieter      # 0 on head, hands and feet: plain skin there
 for _ in range(10):LIMW=.5*LIMW+.5*(B.FA@LIMW)
 def draw(n,f,cam,ar,hold=False,N=1040):
     P[n]=(None,cam);AR[n]=ar;res={}
     if hold:HOLD.add(n)
     for e in((1,) if hold else(1,0)):
-        s=S();a,hi=f(s,e);X,J=pose(B,**a);N_=normals(X,B.Q);z=np.zeros(len(X));b=ras(X,N_,B.Q,z,z,z,'out/look',cam,N);bd=b[...,0]==1
-        ed,m1,m2=field(D_,hi);thin=np.clip(LIMW,0,1);Xm=X+N_*((relief(ed)*(1-.95*BEL)-DEEP)*thin*(1-CRE))[:,None];b2=ras(Xm,normals(Xm,B.Q),B.Q,ed,m1,m2,'out/look',cam,N);r2=ras(Xm,N_,B.Q,LIMW*(1-.50*BEL),FIB,z,'out/look',cam,N);b2[...,6]=r2[...,7];b2[...,5]=r2[...,8];b2.astype('<f4').tofile(f'out/P_{n}_{e}m.buf')
+        s=S();a,hi=f(s,e);X,J=pose(B,**a);N_=normals(X,B.Q);z=np.zeros(len(X));b=ras(X,N_,B.Q,z,z,z,'out/look',cam,N);bd=b[...,0]==1;FB=FIB
+        for (m_,sd_),lv_ in hi.items():
+            for g_ in SETS[m_]:
+                for s_ in(sd_ or 'LR'):
+                    if g_+s_ in OF:FB=np.where(D_[g_+s_]>0,OF[g_+s_],FB)
+        ed,m1,m2=field(D_,hi);thin=np.clip(LIMW,0,1);Xm=X+N_*((relief(ed)*(1-.95*BEL)-DEEP)*thin*(1-CRE))[:,None];b2=ras(Xm,normals(Xm,B.Q),B.Q,ed,m1,m2,'out/look',cam,N);r2=ras(Xm,N_,B.Q,LIMW*(1-.50*BEL),FB,z,'out/look',cam,N);b2[...,6]=r2[...,7];b2[...,5]=r2[...,8];b2.astype('<f4').tofile(f'out/P_{n}_{e}m.buf')
         s.p=[q for q in s.p if q[1]>1.5];qf=f'out/P_{n}_{e}q.buf'
         if s.p:
             q=render(s,f'P_{n}_{e}q',cam,N);qa=np.where(q[...,0]==9,(1-q[...,5])*.6+(1-q[...,6])*.25,0)
