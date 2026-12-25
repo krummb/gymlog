@@ -20,3 +20,5 @@ Result: `out/C1_<id>.png` (1040 px, transparent) and `sheet.png` / `sheet2.png` 
 Rules: end position solid, start position as an outline, arrow between. Holds and cardio show one position. Orange = main muscles, yellow = helpers.
 
 Pose rules come from the skating chat: project doc `picture-review.md`.
+
+`body2.py` (2026-12-25): test of a more natural, slim figure. Not in use until the user approves it. `test2.py` and `cmp2.py` draw the comparison.
