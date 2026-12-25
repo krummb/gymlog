@@ -38,7 +38,9 @@ def draw(n,f,cam,ar,hold=False,N=1040):
             for g_ in SETS[m_]:
                 for s_ in(sd_ or 'LR'):
                     if g_+s_ in OF:FB=np.where(D_[g_+s_]>0,OF[g_+s_],FB)
-        ed,m1,m2=field(D_,hi);thin=np.clip(LIMW,0,1);Xm=X+N_*((relief(ed)*(1-.95*BEL)-DEEP)*thin*(1-CRE))[:,None];b2=ras(Xm,normals(Xm,B.Q),B.Q,ed,m1,m2,'out/look',cam,N);r2=ras(Xm,N_,B.Q,LIMW*(1-.50*BEL),FB,z,'out/look',cam,N);b2[...,6]=r2[...,7];b2[...,5]=r2[...,8];b2.astype('<f4').tofile(f'out/P_{n}_{e}m.buf')
+        ed,es,m1,m2=field(D_,hi)
+        for _ in range(3):ed,es,m1,m2=[.45*x+.55*(B.FA@x) for x in(ed,es,m1,m2)]
+        thin=np.clip(LIMW,0,1);Xm=X+N_*((relief(ed)*(1-.95*BEL)-DEEP)*thin*(1-CRE))[:,None];b2=ras(Xm,normals(Xm,B.Q),B.Q,ed,m1,m2,'out/look',cam,N);r2=ras(Xm,N_,B.Q,LIMW*(1-.42*BEL),FB,es,'out/look',cam,N);b2[...,11]=r2[...,9];b2[...,6]=r2[...,7];b2[...,5]=r2[...,8];b2.astype('<f4').tofile(f'out/P_{n}_{e}m.buf')
         s.p=[q for q in s.p if q[1]>1.5];qf=f'out/P_{n}_{e}q.buf'
         if s.p:
             q=render(s,f'P_{n}_{e}q',cam,N);qm=(q[...,0]>1)&(q[...,0]<9)
@@ -52,8 +54,8 @@ def draw(n,f,cam,ar,hold=False,N=1040):
     return res
 
 hx=K.hx
-SKIN=hx('#6FD0FF');MUS=hx('#7DA2C4');BONE=hx('#BCD0DE');OR=np.array([1.,.40,.13]);YE=np.array([1.,.76,.24])
-TEN,FS,GRV=.86,.40,.10
+SKIN=hx('#6FD0FF');MUS=hx('#7DA2C4');BONE=hx('#A9C3D6');OR=np.array([1.,.40,.13]);YE=np.array([1.,.76,.24])
+TEN,FS,GRV=.90,.42,.05
 _r=np.random.RandomState(5);_n=[_r.uniform(-1,1,4096) for _ in range(2)]
 def strand(s):
     o=0
@@ -79,11 +81,11 @@ def comp(n,bg):
         fr=blur((Q&~B1&(np.minimum(fz(b0,B0),fz(q0,Q0))<zq-.02)).astype(float),1.2);o=mx(o,gf*.5*fr,c['gf']);o=mx(o,.95*np.clip(blur(gl,2.2)*2.6,0,1)*fr,c['ln'])
     # muscle layer
     M=m[...,0]==1;nn=np.clip(m[...,3],0,1);lam=np.clip(m[...,1:4]@L,0,1);e=m[...,7];on=np.clip(m[...,6],0,1);step=lambda x,w:np.clip(.5+x/w,0,1)
-    Bf=M.astype(float);S_=lam*Bf;hp=lambda r:S_-blur(S_,r)/np.maximum(blur(Bf,r),.02);t=(.25+.86*lam**1.2)*np.clip(1+.55*hp(7)+.35*hp(24),.5,1.5)
-    ss=lambda x,a,b_:(lambda u:u*u*(3-2*u))(np.clip((x-a)/(b_-a),0,1));gr=np.exp(-(e/.0022)**2)*on;be=ss(e,-.0015,.0085)*on
-    fb=strand(m[...,5])*ss(e,.002,.008)*on*M;fb=fb/(1+(np.abs(np.gradient(m[...,5],axis=0))+np.abs(np.gradient(m[...,5],axis=1)))/.0045)**2      # no strands where they would be finer than the picture
+    Bf=M.astype(float);S_=lam*Bf;hp=lambda r:S_-blur(S_,r)/np.maximum(blur(Bf,r),.02);t=(.25+.86*lam**1.2)*np.clip(1+.38*hp(7)+.34*hp(24),.5,1.5)
+    ss=lambda x,a,b_:(lambda u:u*u*(3-2*u))(np.clip((x-a)/(b_-a),0,1));sub=np.exp(-(m[...,11]/.0050)**2)*ss(e,.002,.008)*on;gr=np.exp(-(e/.0030)**2)*on;be=(ss(e,-.013,.012)-.55*sub)*on
+    fb=strand(m[...,5])*ss(e,.0030,.0105)*on**2*M;fb=fb/(1+(np.abs(np.gradient(m[...,5],axis=0))+np.abs(np.gradient(m[...,5],axis=1)))/.0045)**2      # no strands where they would be finer than the picture
     base=BONE*(1-be[...,None])*TEN+MUS*be[...,None];a1=ss(m[...,8],-.001,.005);a2=ss(m[...,9],-.001,.005)*(1-a1);t=t*(1+FS*fb)
-    col=np.clip(base*t[...,None]*np.array([.88,.96,1.04]),0,1);w=((.58+.54*lam)*np.clip(1+.7*hp(7)+.35*hp(24),.55,1.4)*(1+FS*.8*fb))[...,None]
+    col=np.clip(base*t[...,None]*np.array([.88,.96,1.04]),0,1);w=((.58+.54*lam)*np.clip(1+.45*hp(7)+.35*hp(24),.55,1.4)*(1+FS*.8*fb))[...,None]
     fade=(.72+.28*be)[...,None];col=col*(1-a2[...,None])+a2[...,None]*np.clip(YE*w*fade,0,1);col=col*(1-a1[...,None])+a1[...,None]*np.clip(OR*w*fade*1.05,0,1);col=col*(1-GRV*gr[...,None])
     ok=M&B1&(np.abs(m[...,4]-b[...,4])<.022);ok=ok.astype(float);wt=blur(ok,5);fill=np.dstack([blur(col[...,i]*ok,5) for i in range(3)])/np.maximum(wt,.02)[...,None];col=np.where((ok>0)[...,None],col,np.where((wt>.03)[...,None],fill,col*.5))      # folds where the inner layer would show through
     o=mx(o,aa(M)*.97,col)
@@ -92,7 +94,7 @@ def comp(n,bg):
     for ax in(0,1):
         for k_ in(3,-3):ed_=np.maximum(ed_,(np.roll(zz,k_,ax)-zz>.05)*B1)
     prox=np.clip(blur(ed_,11)*3.4,0,1);f=(1-ns)**1.7*(.12+.88*prox);ls=np.clip(b[...,1:4]@L,0,1);h=np.clip(b[...,1:4]@nz(v(-.35,.55,1)),0,1)**26
-    hot=np.clip(a1+a2,0,1);al=np.clip(SK0+SK1*f,0,.92)*(1-.80*hot);sc=np.clip(SKIN*(.50+.62*f+.26*ls)[...,None],0,1);o=mx(o,aa(B1)*al,sc);o=mx(o,aa(B1)*h*.09*np.clip(m[...,6],0,1),np.array([.86,.96,1.]))
+    hot=np.clip(a1+a2,0,1);al=np.clip(SK0+SK1*f,0,.92)*(1-.80*hot);sc=np.clip(SKIN*(.50+.62*f+.26*ls)[...,None],0,1);o=mx(o,aa(B1)*al,sc);o=mx(o,aa(B1)*h*.05*np.clip(m[...,6],0,1),np.array([.86,.96,1.]))
     g=np.clip(blur(a1*Bf,15)*.30,0,1)*(1-a1*Bf);o=mx(o,g,np.array([1,.42,.14]))
     return eq(o,Q&(zq<zb)&B1,.96)
 FRONT={'db_bench','one_arm_row'}

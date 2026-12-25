@@ -108,6 +108,7 @@ def build(B):
     ks=list(o_);V_=np.clip(np.array([o_[k] for k in ks]).T,-.05,.05)
     for _ in range(26):V_=.4*V_+.6*(A@V_)
     B.FA=A;B.SI=SI;return {k:(V_[:,i]+GROW+.0025*(k[:2]=='ab')).astype('f4') for i,k in enumerate(ks)}
+FAM={**{k:'pec' for k in('pu','pl')},**{k:'del' for k in('da','dl','dp')},**{k:'trap' for k in('tu','tm','tl')},**{k:'abs' for k in('ab1','ab2','ab3','ab4')},**{k:'tri' for k in('tla','tlo')},**{k:'vas' for k in('bf','semi')},**{k:'ser' for k in('ser1','ser2','ser3')}}      # parts of one muscle: no real border between them
 def field(D,hi):
     """edge distance to the nearest groove, and signed main/helper areas"""
     own={1:[],2:[]}
@@ -120,11 +121,14 @@ def field(D,hi):
     s=np.sort(A,0);e=np.minimum(s[-1],s[-1]-s[-2]);top=lambda ks:A[[use.index(k) for k in ks]].max(0) if ks else np.full(A.shape[1],-.05)
     def area(ks):
         rest=[k for k in use if k not in ks];return np.clip(np.minimum(top(ks),top(ks)-top(rest)),-.05,.05)
-    return e,area(own[1]),area(own[2])
+    fam={}
+    for i,k in enumerate(use):fam.setdefault(FAM.get(k[:-1],k[:-1])+k[-1],[]).append(i)
+    F_=np.array([A[i].max(0)+(.0022 if len(i)>1 else 0) for i in fam.values()]);s=np.sort(F_,0);ef=np.minimum(s[-1],s[-1]-s[-2])
+    return ef,e,area(own[1]),area(own[2])
 
-def relief(e,G=.0012,U=.0026):
+def relief(e,G=.0004,U=.0024):
     """muscles lie flat: a shallow dip at the border, a long soft rise to the belly"""
-    x=np.clip(e/.022,0,1);return -G*np.exp(-(e/.006)**2)+U*x*x*(3-2*x)
+    x=np.clip((e+.004)/.032,0,1);return -G*np.exp(-(e/.006)**2)+U*x*x*(3-2*x)
 # strands: 'a' along the limb (value = pennation), ('p',t,deg / point) fan out from a point, ('l',degrees) straight at an angle on the trunk
 def strands(B,D):
     """one number per vertex that is constant along a muscle strand"""
@@ -132,7 +136,7 @@ def strands(B,D):
     for i,k in enumerate(ks):
         I=own==i;P=X[I]
         if not len(P):continue
-        g,sd=k[:-1],k[-1];q=1 if sd=='L' else -1;c='l-' if sd=='L' else 'r-';ph=.37*(sum(map(ord,g))%17)
+        g,sd=k[:-1],k[-1];q=1 if sd=='L' else -1;c='l-' if sd=='L' else 'r-';ph=.37*(sum(map(ord,FAM.get(g,g)))%17)
         limb=UL if g in UL else LL if g in LL else FA if g in FA else UA if g in UA else None
         if limb is not None:
             a,b={id(UL):('upper-leg','knee'),id(LL):('knee','ankle'),id(FA):('elbow','hand'),id(UA):('shoulder','elbow')}[id(limb)];a,b=J[c+a],J[c+b];d=nz(b-a);L=np.linalg.norm(b-a);w=P-a;t=w@d;r=w-t[:,None]*d
@@ -145,7 +149,7 @@ def strands(B,D):
             x=P[:,0]*q;y=P[:,1];th=np.arctan2(P[:,0]*q,P[:,2]-zc)*.125;yh=(y-hy[1])
             fan=lambda deg,h,R:np.arctan2(yh-h*H,th-math.radians(deg)*.125)*R
             if g in('sart','scm'):s=B.SI[k][I]
-            elif g in('pu','pl'):s=np.arctan2(yh-.90*H,math.radians(98)*.125-th)*.14+.017
+            elif g in('pu','pl'):s=np.arctan2(yh-.90*H,math.radians(98)*.125-th)*.14+.031
             elif g=='lat':s=fan(84,.98,.24)
             elif g in('tu','tm','tl'):s=fan(92,1.03,.16)
             elif g=='sca':s=fan(86,.93,.12)
