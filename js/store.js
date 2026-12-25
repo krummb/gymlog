@@ -287,6 +287,12 @@ function migrate(db) {
     }
     db.progRev = Math.max(db.progRev || 0, 18);
   }
+  if ((db.progRev || 0) < 19) {
+    // 19 (2026-12-25, skating chat): the ball leg curl cue contradicted itself (hips are up, only the shoulders stay down)
+    const b = db.exercises.ball_leg_curl;
+    if (b && b.cue) b.cue = b.cue.replace("Back stays on the floor.", "Shoulders stay on the floor.");
+    db.progRev = Math.max(db.progRev || 0, 19);
+  }
   linkActive(db);
   return db;
 }

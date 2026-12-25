@@ -642,7 +642,7 @@ export const GUIDES = {
   "mistakes": "knee caving in or shooting past the toes; rounding the back; stepping too short to sit back into the hip"
  },
  "ball_leg_curl": {
-  "cue": "Lie on your back, heels on the ball, hips up in a straight line. Curl the ball in with your heels, then roll it out slowly. Back stays on the floor.",
+  "cue": "Lie on your back, heels on the ball, hips up in a straight line. Curl the ball in with your heels, then roll it out slowly. Shoulders stay on the floor.",
   "steps": [
    "Lie on your back with your arms out to the sides, palms down, heels on top of a stability ball.",
    "Squeeze your glutes and lift your hips until your body is straight from shoulders to heels.",

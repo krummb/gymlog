@@ -23,3 +23,5 @@ Animated (0.12.0): db_bulgarian-1.webp and cable_crunch-1.webp are animated WebP
 0.33.7 (2026-12-25): the nine home mobility pictures from the web replaced by our own: cat_cow, dead_bug, glute_bridge_hold, figure4_stretch, supine_hamstring, calf_stretch, childs_pose, hip_flexor_stretch, thoracic_rotation. Their five -2 pictures removed (one picture now shows start and end). goblet_squat, reverse_fly and hanging_knee_raise corrected after review. No borrowed web pictures are left.
 
 0.33.8 (2026-12-25): all 51 pictures in the new style redrawn with a more natural, slim figure (user's choice). Poses unchanged; camera a little higher on db_bench and incline_db_press; some helper highlights removed where they outshone the main muscle.
+
+0.34.0 (2026-12-25): 58 pictures with the new figure (slim man, muscle groups under clear skin; transparent, 500 px) from commit 904c512 on the `pictures` branch: 51 redrawn, 7 new. Every exercise in SK4, RC4 and HM2 has one. The paused gym program (FW4) and other extras still have the older style.
