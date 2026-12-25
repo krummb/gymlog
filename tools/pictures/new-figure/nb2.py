@@ -20,11 +20,11 @@ def abd(s,e):
 @lru_cache(None)
 def curlp(e,rev):
     t=math.radians(30 if e else -50);hd=v(math.cos(t),math.sin(t),0);pn=v(math.sin(t),-math.cos(t),0)*(1 if rev else -1);wr=v(.665,.468,.07)
-    def mk(hx,hy,ax,l):return dict(hip=(hx,hy,0),up=(math.sin(l),math.cos(l),0),fwd=(math.cos(l),-math.sin(l),0),legs={k:((ax,.075,q*.12),(1,-.5,0),(-.75,-.65,0)) for k,q in LR},arms={'R':(tuple(wr),(-.2,-1,.25),tuple(hd),tuple(pn),1),'L':((.36,.464,-.135),(-.3,-1,-.5),(1,0,.02),D,-.17)},look=v(.45,.9,0))
-    x=res(mk,lambda J,hx,hy,ax,l:[(J['eR'][1]-.474)*20,(J['kR'][1]-.042)*20,(ang(J['hR'],J['kR'],J['aR'])-62)/6,(ang(J['sR'],J['eR'],J['wR'])-112)/8,(l-.92)*1.5],[.0,.45,-.22,.92],.02);print('lean',x.round(2));return mk(*x),wr+hd*GO[0]+pn*GO[1]
+    def mk(hx,hy,ax,l):return dict(hip=(hx,hy,0),up=(math.sin(l),math.cos(l),0),fwd=(math.cos(l),-math.sin(l),0),legs={k:((ax,.075,q*.12),(1,-.5,0),(-.75,-.65,0)) for k,q in LR},arms={'R':(tuple(wr),(-.2,-1,.25),tuple(hd),tuple(pn),1),'L':((.45,.464,-.155),(-.3,-1,-.5),(1,0,.02),D,-.17)},look=v(.45,.9,0))
+    x=res(mk,lambda J,hx,hy,ax,l:[(J['eR'][1]-.474)*20,(J['kR'][1]-.042)*20,(ang(J['hR'],J['kR'],J['aR'])-62)/6,(ang(J['sR'],J['eR'],J['wR'])-112)/8,(l-.92)*1.5],[.0,.45,-.22,.92],.02);print('lean',x.round(2));return dict(mk(*x),soft=[(B.J['l-elbow']+v(0,0,.025),.045,25)]),wr+hd*GO[0]+pn*GO[1]
 def curlb(s):s.box(v(.39,.395,0),v(.245,.035,.17),.022);s.box(v(.52,.18,0),v(.025,.18,.025),mat=3);s.box(v(.52,.02,0),v(.025,.02,.18),mat=3)
 def wcurl(s,e):
-    a,c=curlp(e,0);m=lambda p:(p[0],p[1],-p[2]);f=lambda r:(m(r[0]),m(r[1]),m(r[2]),m(r[3]),r[4]);a=dict(a);a['arms']={'L':f(a['arms']['R']),'R':f(a['arms']['L'])};c=v(*m(c));dumb(s,c,(0,0,1),.05,.04);curlb(s);return a,({('flex','L'):1} if e else {})
+    a,c=curlp(e,0);m=lambda p:(p[0],p[1],-p[2]);f=lambda r:(m(r[0]),m(r[1]),m(r[2]),m(r[3]),r[4]);a=dict(a);a['arms']={'L':f(a['arms']['R']),'R':f(a['arms']['L'])};a['soft']=[(B.J['r-elbow']+v(0,0,.025),.045,25)];c=v(*m(c));dumb(s,c,(0,0,1),.05,.04);curlb(s);return a,({('flex','L'):1} if e else {})
 def rwcurl(s,e):a,c=curlp(e,1);dumb(s,c,(0,0,1),.045,.03);curlb(s);return a,({('ext','R'):1} if e else {})
 @lru_cache(None)
 def bikep():
@@ -38,10 +38,11 @@ def bike(s,e):
     for x in(-.42,.92):tubez(s,(x,.035,-.26),(x,.035,.26),.03,3)
     for q,py in((1,.13),(-1,.47)):s.cone(c+v(0,0,q*.065),v(.12,py,q*.065),.014,.014,mat=3);s.box(v(.125,py+.012,q*.12),v(.05,.012,.05),.008,mat=3)
     return a,{('quad',''):1,('glute',''):2}
+PK=.030
 def pack(s,e):
     an=math.radians(5);ys=lambda x:.12+math.tan(an)*x;h=v(0,ys(0)+.982,0);up=nz(v(.07,1,0));fw=nz(v(1,-.07,0));g=lambda x,y,z:h+up*y+fw*z+v(0,0,x)
-    s.box(g(0,.255,-.222),v(.105,.235,.155),.05,X=fw,Y=up);s.box(g(0,.16,-.34),v(.028,.12,.11),.025,X=fw,Y=up,mat=3);s.ell(g(0,.105,.008),(.176,.036,.128),v(0,0,1),up,k=0,mat=3)
-    a=packp(h,up,fw,ys);Xp=pose(B,**a)[0];Np=normals(Xp,B.Q);on=lambda p:(lambda k:Xp[k]+Np[k]*.012)(np.argmin(np.where(TRK,((Xp-p)**2).sum(1),9)))
+    s.box(g(0,.255,-.222+PK),v(.105,.235,.155),.05,X=fw,Y=up);s.box(g(0,.16,-.34+PK),v(.028,.12,.11),.025,X=fw,Y=up,mat=3);s.ell(g(0,.105,.008),(.176,.036,.128),v(0,0,1),up,k=0,mat=3)
+    a=packp(h,up,fw,ys);Xp=pose(B,**a)[0];Np=normals(Xp,B.Q);on=lambda p:(lambda k:Xp[k]+Np[k]*.003)(np.argmin(np.where(TRK,((Xp-p)**2).sum(1),9)))
     for q in(-1,1):
         P_=[g(q*.09,y,z) for y,z in((.47,-.13),(.53,-.09),(.56,-.04),(.57,0),(.55,.05),(.51,.09),(.45,.11),(.38,.11))]+[g(q*x,y,z) for x,y,z in((.12,.31,.10),(.15,.25,.05),(.16,.20,-.02),(.14,.16,-.09))]
         P_=[on(p) for p in P_]
@@ -92,7 +93,7 @@ def brp(e):
 def bandrot(s,e):
     a=brp(e);J=Jp(a);p=J['gR'];b=v(.85,J['eR'][1],.18);X=nz(b-p);s.box((p+b)/2,v(np.linalg.norm(b-p)/2,.022,.0035),.003,X=X,Y=nz(v(0,1,0)-X*X[1]),mat=3)
     if e:s.box(v(.89,1.0,.18),v(.035,1.0,.035))
-    return a,({('infra','R'):1,('rdelt','R'):1} if e else {})
+    return a,({('infra','R'):1} if e else {})
 @lru_cache(None)
 def frp(e):
     pn=v(0,1,0) if e else v(1,0,0)

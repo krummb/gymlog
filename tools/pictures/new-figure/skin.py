@@ -191,7 +191,7 @@ def masks(B):
     return M
 
 SPN=['spine05','spine04','spine03','spine02','spine01']
-def pose(B,hip,up,fwd,legs,arms,look=None,headc=None,bend=0,twist=0,shrug=1.,fine=True):
+def pose(B,hip,up,fwd,legs,arms,look=None,headc=None,bend=0,twist=0,shrug=1.,fine=True,soft=()):
     """same arguments as body.person; returns posed fine vertices and the joints"""
     hip,up,fwd=map(lambda a:np.asarray(a,float),(hip,up,fwd));up=nz(up);fwd=nz(fwd-up*(fwd@up));lf=np.cross(up,fwd);J=B.J;P={};R={};O={}
     H0=(J['l-upper-leg']+J['r-upper-leg'])/2;L=np.linalg.norm(J['neck']-H0);C=np.column_stack([lf,up,fwd])
@@ -205,7 +205,7 @@ def pose(B,hip,up,fwd,legs,arms,look=None,headc=None,bend=0,twist=0,shrug=1.,fin
     for b,a,z_ in zip(SPN,js,js[1:]):
         m=((J[a]+J[z_])/2-H0)[1]/L;setb(b,fr(m) if bend or twist else C,J[a],ap(par,J[a]));par=b
     T=fr(1);hu=nz(look) if look is not None else T[:,1]
-    hf=nz(T[:,2]-hu*(T[:,2]@hu)) if abs(hu@T[:,2])<.95 else nz(-T[:,1]*np.sign(hu@T[:,2]));HR=np.column_stack([np.cross(hu,hf),hu,hf])
+    hf=nz(T[:,2]-hu*(T[:,2]@hu)) if abs(hu@T[:,2])<.95 else nz(-T[:,1]*np.sign(hu@T[:,2])+hu*(T[:,1]@hu)*np.sign(hu@T[:,2]));HR=np.column_stack([np.cross(hu,hf),hu,hf])
     nk=[J['neck']+(J['head']-J['neck'])*k for k in(0,1/3,2/3)]
     for i,b in enumerate(('neck01','neck02','neck03')):setb(b,mix(T,HR,(i+1)/4),nk[i],ap(par,nk[i]));par=b
     setb('head',HR,J['head'],ap('neck03',J['head']));P['head']=ap('head',(J['head']+J['head-2'])/2);P['hip']=hip
@@ -276,4 +276,7 @@ def pose(B,hip,up,fwd,legs,arms,look=None,headc=None,bend=0,twist=0,shrug=1.,fin
         el_=ang_(P['e'+sd]-P['s'+sd],-T[:,1]);k=min(1,max(0,(el_-75)/90))
         if k>0:
             a0=J[c+'shoulder']+v3(q*.005,-.105,0);d=(B.X-a0)/[.075,.105,.12];u=np.exp(-(d*d).sum(1));Y=Y-(u*k*q*PIT)[:,None]*T[:,0]
+    for p0_,sg,it in soft:      # calmer surface inside a deep fold: (point on the resting body, radius, rounds)
+        w_=np.minimum(1,1.6*np.exp(-((B.X-np.asarray(p0_))**2).sum(1)/sg**2))[:,None]
+        for _ in range(it):Y=Y*(1-.5*w_)+.5*w_*(B.A@Y)
     return B.S2@(B.S1@Y),P

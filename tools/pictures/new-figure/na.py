@@ -16,15 +16,15 @@ def cl_():return sidebody('a',.500)
 def benchz(s,x,z0,z1,top=.46):
     s.box(v(x,top-.035,(z0+z1)/2),v(.14,.035,(z1-z0)/2),.025)
     for z in(z0+.10,z1-.10):s.box(v(x,(top-.07)/2,z),v(.022,(top-.07)/2,.022),mat=3);s.box(v(x,.018,z),v(.15,.018,.022),mat=3)
-def cops(s,e):benchz(s,.50,-.68,.13);return cs_(),{('add','L'):1,('obl','R'):2}
+def cops(s,e):benchz(s,.50,-.68,.26);return cs_(),{('add','L'):1,('obl','R'):2}
 def copl(s,e):benchz(s,.90,-.45,.28);return cl_(),{('add','L'):1,('obl','R'):2}
 def ball(s,e):
-    r=.275;sx,sy=-.36,.128
+    r=.275;sx,sy=-.36,.097
     if e:a=math.radians(45);b=math.radians(-22.4)
     else:a=b=math.radians(20.3)
     hip=v(sx+.478*math.cos(a),sy+.478*math.sin(a),0);kn=hip+TH*v(math.cos(a),math.sin(a),0);an=kn+SH_*.999*v(math.cos(b),math.sin(b),0);up=v(-math.cos(a),-math.sin(a),0)
     bc=an[0] if e else an[0]+.03;s.cone(v(bc,r,0),v(bc,r,.001),r,r,mat=4)
-    return dict(hip=hip,up=up,fwd=v(up[1],-up[0],0),legs={k:((an[0],an[1],q*.10),(-.6,1,0),(.985,-.174,0) if e else (-.25,1,0)) for k,q in LR},arms={k:((sx+.38,.034,q*.47),(0,.1,q),(1,0,q*.35),D,-.17) for k,q in LR},look=v(-1,.40,0) if e else v(-1,.14,0)),({('ham',''):1,('glute',''):2} if e else {})
+    return dict(hip=hip,up=up,fwd=v(up[1],-up[0],0),legs={k:((an[0],an[1],q*.10),(-.6,1,0),(.985,-.174,0) if e else (-.25,1,0)) for k,q in LR},arms={k:((sx+.38,.034,q*.47),(0,.1,q),(1,0,q*.35),D,-.17) for k,q in LR},look=v(-1,1.05,0) if e else v(-1,.24,0)),({('ham',''):1,('glute',''):2} if e else {})
 def balance(s,e):
     s.ell(v(0,.045,.03),(.30,.185,.30),v(1,0,0),v(0,1,0),mat=4,k=0);cyl(s,(0,.028,.03),(0,1,0),.022,.325,3)
     return dict(hip=v(.075,1.218,-.03),up=v(-.03,1,.05),fwd=Z3,legs={'R':((0,.303,0),(0,0,1),(0,0,1)),'L':((.20,.64,-.34),(0,0,1),(0,-.75,.6))},arms={'R':((-.55,1.33,.10),(-.2,-.5,-1),(-.8,-.45,.3),D,.12),'L':((.66,1.33,.10),(.2,-.5,-1),(.8,-.45,.3),D,.12)}),{('calf','R'):1,('tib','R'):1,('gmed','R'):2}

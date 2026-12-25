@@ -59,10 +59,11 @@ def hthr(s,e):
 HT=[.150]
 def bext(s,e):
     L=nz(v(.66,.75,0));F_=v(L[1],-L[0],0);an=v(-.52,.30,0);h=an+L*.930;up=L if e else nz(v(.90,-.44,0));fw=v(up[1],-up[0],0);c=h+up*.335+fw*BE[0]
-    cyl(s,c,fw,.013,.165,3);p=h-L*.16+F_*.150;s.box(p,v(.13,.035,.17),.025,X=L,Y=F_);s.cone(p+F_*.03,v(.42,.05,0),.025,.025,mat=2);s.cone(p-L*.05+F_*.03,v(-.20,.05,0),.025,.025,mat=2);s.box(v(-.12,.025,0),v(.64,.025,.035),mat=3)
+    p=h-L*.16+F_*.150;s.box(p,v(.13,.035,.17),.025,X=L,Y=F_);s.cone(p+F_*.03,v(.42,.05,0),.025,.025,mat=2);s.cone(p-L*.05+F_*.03,v(-.20,.05,0),.025,.025,mat=2);s.box(v(-.12,.025,0),v(.64,.025,.035),mat=3)
     for x in(-.74,.50):s.box(v(x,.025,0),v(.03,.025,.26),mat=3)
     f=an-L*.095+F_*.05;s.box(f,v(.14,.012,.17),.008,X=F_,Y=L);s.cone(f,v(-.58,.05,0),.022,.022,mat=2);r=an-F_*.082+L*.03;s.cone(r-v(0,0,.18),r+v(0,0,.18),.036,.036,mat=3)
     ar={'R':(c+fw*.058+up*.012-v(0,0,.025),tuple(-up*.9+v(0,0,1)),tuple(nz(up*.42-v(0,0,1))),tuple(-fw),.05),'L':(c+fw*.092-up*.030+v(0,0,.025),tuple(-up*.9-v(0,0,1)),tuple(nz(up*.42+v(0,0,1))),tuple(-fw),.05)}
+    ar={'R':(h+up*.365+fw*.150+v(0,0,-.030),tuple(-up*.7+fw+v(0,0,.4)),tuple(nz(up*.55-v(0,0,1))),tuple(-fw),.12),'L':(h+up*.400+fw*.178+v(0,0,.075),tuple(-up*.7+fw-v(0,0,.4)),tuple(nz(up*.60+v(0,0,1)-fw*.05)),tuple(-fw),.12)}
     return dict(hip=h,up=up,fwd=fw,legs={k:(tuple(an+v(0,0,q*.10)),tuple(F_),tuple(F_)) for k,q in LR},arms=ar),({('erec',''):1} if e else {})
 BE=[.165]
 @lru_cache(None)
@@ -118,7 +119,7 @@ def hkr(s,e):
 studio.FRONT|={'db_bulgarian','calf_raise','incline_db_press','seated_row','hip_thrust'}
 NC=dict(pallof_press=(pallof,(.24,1.0,.10,1.22,48,9),Dw((0,1.10,.22),(0,1.10,.66),0,True),0),face_pull=(fpull,(.40,1.07,0,1.17,-38,9),Dw((.78,1.84,0),(.38,1.86,0)),0),bird_dog=(bdog,(.10,.46,0,1.27,166,20),Dw((-.70,.80,-.1),(-1.06,.80,-.1)),0),
  db_bulgarian=(bulg,(-.28,.86,0,1.06,-16,6),Dw((.54,1.05,0),(.54,.65,0),0,True),0),calf_raise=(calf,(.38,.70,0,.88,-16,8),Dw((.20,.06,.12),(.22,.29,.12)),0),hip_thrust=(hthr,(-.04,.50,0,.98,-26,2),Dw((0,.84,0),(0,1.08,0)),0),
- back_extension=(bext,(.10,.88,0,1.02,-12,7),Dw((.98,.86,0),(.80,1.50,0),14,True),0),seated_row=(srow,(.64,.66,0,1.20,-24,9),Dw((.66,1.06,0),(.28,1.06,0)),0),incline_db_press=(incl,(-.14,.76,0,1.06,46,26),Dw((-.90,1.12,0),(-.90,1.48,0)),0),
+ back_extension=(bext,(.10,.88,0,1.02,-10,7),Dw((.98,.86,0),(.80,1.50,0),14,True),0),seated_row=(srow,(.64,.66,0,1.20,-24,9),Dw((.66,1.06,0),(.28,1.06,0)),0),incline_db_press=(incl,(-.14,.76,0,1.06,46,26),Dw((-.90,1.12,0),(-.90,1.48,0)),0),
  reverse_fly=(rfly,(0,.88,-.05,1.04,22,24),lambda c,n:Aw(c,(.38,1.18,-.58),(.84,1.18,-.22),-10)+Aw(c,(-.38,1.18,-.58),(-.84,1.18,-.22),10),0),hanging_knee_raise=(hkr,(.08,1.36,0,1.38,38,3),Dw((.86,1.12,.1),(.84,1.50,.1)),0))
 mn=lambda X,m,i=1:round(X[m,i].min()*100,1)
 CK=dict(back_extension=lambda X,J,r:('line',round(ang((J['sL']+J['sR'])/2,J['hip'],(J['aL']+J['aR'])/2))),seated_row=lambda X,J,r:('seat .36 body',mn(X,TRK)),hip_thrust=lambda X,J,r:('bench .395 back',mn(X,TRK),'shin lean',round(math.degrees(math.atan2(J['kR'][0]-J['aR'][0],J['kR'][1]-J['aR'][1])))),

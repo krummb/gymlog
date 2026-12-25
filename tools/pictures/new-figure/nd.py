@@ -49,7 +49,7 @@ def hfl(s,e):
 @lru_cache(None)
 def thp(e):
     up=nz(v(-.99,TR[1],0));h=v(0,TR[0],0)
-    a=dict(hip=h,up=up,fwd=Z3,legs={'R':((.42,.052,.42),(-1,0,1),(.15,0,1)),'L':((.42,.160,.42),(-1,0,1),(.15,0,1))},arms={'R':((-.47,.04,.5),(1,-.1,.3),(0,0,1),U,-.05),'L':((-.5,.3,.5),(.3,1,.2),(0,-.10,1),D,-.05)},look=v(-1,TR[2],0),twist=50 if e else 0)
+    a=dict(hip=h,up=up,fwd=Z3,legs={'R':((.50,.052,.36),(-1,0,1),(.15,0,1)),'L':((.50,.205,.36),(-1,0,1),(.15,0,1))},arms={'R':((-.47,.04,.5),(1,-.1,.3),(0,0,1),U,-.05),'L':((-.5,.3,.5),(.3,1,.2),(0,-.10,1),D,-.05)},look=v(-1,TR[2],0),twist=50 if e else 0,soft=[(v(.01,.90,-.01),.055,60)])
     J=Jp(a);aim(a,'R',v(0,(.058-J['sR'][1])/.52,1),169)
     if e:a['arms']['L']=((-.5,.4,-.5),(0,-.7,-.5),(-.1,.30,-.95),(0,.95,.30),.02);aim(a,'L',v(-.12,.33,-.93),168)
     else:J=Jp(a);aim(a,'L',v(0,(.118-J['sL'][1])/.52,.9),166)
@@ -109,15 +109,15 @@ def sxp(e):
     d=v(0,math.sin(math.radians(45 if e else -38)),-math.cos(math.radians(45 if e else -38)));pn=v(0,d[2],-d[1])
     a=dict(hip=(0,SX[0],0),up=nz(v(-.99,SX[1],0)),fwd=(0,0,-1),legs={'L':((.74,.052,-.06),(.2,0,-1),(.35,0,-1)),'R':((.74,.165,-.06),(.2,0,-1),(.35,0,-1))},arms={'R':((-.2,.5,-.2),(1,0,0),tuple(d),tuple(pn),1),'L':((-.72,.085,-.10),(-.1,.30,-1),(-1,0,.25),U,.05)},look=v(-1,SX[2],0))
     put(a,'R',v(1,SX[3],-.05),d);return a
-SX=[.160,.09,.10,.06]
+SX=[.160,.09,.10,-.20]
 def sxr(s,e):
     a=sxp(e);c=Jp(a)['gR'];dumb(s,c,(1,0,0),.038,.030);return a,({('infra','R'):1} if e else {})
 studio.FRONT|={'seated_leg_curl','bfr_leg_extension','lateral_step_up','db_side_ext_rotation','thoracic_rotation'}
 ND=dict(dead_bug=(dead,(-.10,.42,0,1.26,10,24),lambda c,n:Aw(c,(1.0,.68,-.1),(1.0,.38,-.1))+Aw(c,(-.76,.84,.17),(-1.06,.54,.17),-16),0),glute_bridge_hold=(brg,(-.03,.32,0,.90,14,5),Dw((-.03,.52,0),(-.03,.74,0)),1),
  figure4_stretch=(f4,(-.14,.36,.05,.80,55,22),Dw((.08,.80,-.09),(-.26,.82,-.09)),1),supine_hamstring=(sham,(.07,.55,0,1.08,-14,9),Dw((.46,1.20,.09),(.12,1.22,.09),-8),1),calf_stretch=(cst,(-.10,.80,0,.98,-14,5),Dw((-.66,.98,0),(-.36,.98,0)),1),
  childs_pose=(chl,(.10,.26,0,.86,-14,14),Dw((-.28,.58,0),(-.62,.55,0)),1),hip_flexor_stretch=(hfl,(.0,.68,0,.86,24,6),Dw((-.34,.56,.1),(-.12,.56,.1)),1),thoracic_rotation=(thr,(-.18,.26,-.10,1.06,30,34),Dw((-.98,.20,.42),(-1.0,.50,-.42),-24),0),
- lateral_step_up=(lsu,(-.03,1.02,0,1.16,-42,7),Dw((.42,.66,.30),(.42,1.04,.30)),0),db_lateral_lunge=(lat,(0,.90,-.05,1.02,-20,8),lambda c,n:Aw(c,(-.02,1.72,-.1),(-.50,1.50,-.1),12,True),0),skating_crouch_hold=(skch,(.02,.68,0,.86,-30,8),NOA,1),
- seated_leg_curl=(scurl,(.26,.68,0,.84,-20,4),Dw((1.10,.50,0),(.80,.06,0),-16),0),db_side_ext_rotation=(sxr,(.03,.24,0,.98,10,28),Dw((-.06,.42,-.62),(-.06,.86,-.52),14),0),bfr_leg_extension=(bfr,(.26,.68,0,.84,-20,15),Dw((.80,.10,0),(1.08,.44,0),16),0))
+ lateral_step_up=(lsu,(-.03,1.02,0,1.16,-135,9),Dw((-.47,.82,.43),(-.47,1.20,.43)),0),db_lateral_lunge=(lat,(0,.90,-.05,1.02,-20,8),lambda c,n:Aw(c,(-.02,1.72,-.1),(-.50,1.50,-.1),12,True),0),skating_crouch_hold=(skch,(.02,.68,0,.86,-30,8),NOA,1),
+ seated_leg_curl=(scurl,(.26,.68,0,.84,-20,4),Dw((1.10,.50,0),(.80,.06,0),-16),0),db_side_ext_rotation=(sxr,(.03,.24,-.06,.98,35,50),lambda c,n:(lambda p,q:Aw(c,tuple(p+v(.17,0,-.03)),tuple(q+v(.17,.03,-.03)),-16))(Jp(sxp(0))['gR'],Jp(sxp(1))['gR']),0),bfr_leg_extension=(bfr,(.26,.68,0,.84,-20,15),Dw((.80,.10,0),(1.08,.44,0),16),0))
 mn=lambda X,m,i=1:round(X[m,i].min()*100,1)
 low=lambda X,J,r:('trunk',mn(X,TRK),'head',mn(X,HEAD),'feet',mn(X,FEET))
 CK={n:low for n in ND};CK['childs_pose']=lambda X,J,r:low(X,J,r)+('hip-ankle cm',round(np.linalg.norm(J['hR']-J['aR'])*100),'knee y',J['kR'][1].round(3))
