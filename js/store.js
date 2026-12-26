@@ -293,6 +293,17 @@ function migrate(db) {
     if (b && b.cue) b.cue = b.cue.replace("Back stays on the floor.", "Shoulders stay on the floor.");
     db.progRev = Math.max(db.progRev || 0, 19);
   }
+  if ((db.progRev || 0) < 20) {
+    // 20 (2026-12-26, skating chat): the glute press machine is done one leg at a time; logged left + right, so planned entries double. History stays.
+    const g = db.exercises.glute_bridge;
+    if (g && !g.per) {
+      g.per = "leg"; g.cue = GUIDES.glute_bridge.cue;
+      const dbl = (i) => { if (i.ex === "glute_bridge") i.sets *= 2; };
+      for (const p of Object.values(db.programs || {})) for (const w of Object.values(p.workouts || {})) { (w.items || []).forEach(dbl); (w.short || []).forEach(dbl); }
+      for (const x of Object.values(db.sessions || {})) if (!x.finishedAt) (x.extra || []).forEach(dbl);
+    }
+    db.progRev = Math.max(db.progRev || 0, 20);
+  }
   linkActive(db);
   return db;
 }

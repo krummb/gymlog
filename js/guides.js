@@ -641,6 +641,26 @@ export const GUIDES = {
   ],
   "mistakes": "knee caving in or shooting past the toes; rounding the back; stepping too short to sit back into the hip"
  },
+ "glute_bridge": {
+  "cue": "Chest on the pad, back flat. Push the plate back through your heel, squeeze your glute, return slowly. (Per leg.)",
+  "steps": [
+   "Adjust the pad so your back is flat and your working knee starts bent about 90 degrees.",
+   "Place your whole foot on the plate and brace your abs.",
+   "Push back through the heel until the leg is almost straight, and squeeze for a second.",
+   "Return over 2-3 s without letting the stack touch. Finish all reps, then switch legs."
+  ],
+  "mistakes": "arching your lower back to get further; twisting the hips open; locking the knee; pushing with the toes"
+ },
+ "db_hip_thrust": {
+  "cue": "One dumbbell across your hip crease, upper back on the bench. Drive through your heels, squeeze your glutes at the top, chin tucked.",
+  "steps": [
+   "Sit with your upper back against the edge of a bench, one dumbbell across your hip crease, a towel under it if it presses.",
+   "Feet flat, about hip-width, so your shins are vertical at the top.",
+   "Hold the dumbbell with both hands and lift until shoulders, hips and knees form a straight line, chin tucked.",
+   "Pause for a second, lower slowly."
+  ],
+  "mistakes": "arching your lower back at the top; pushing through the toes; looking at the ceiling"
+ },
  "ball_leg_curl": {
   "cue": "Lie on your back, heels on the ball, hips up in a straight line. Curl the ball in with your heels, then roll it out slowly. Shoulders stay on the floor.",
   "steps": [

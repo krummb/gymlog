@@ -70,7 +70,7 @@ export const extraExercises = {
   pallof_press:         { name: "Pallof Press", type: "weight", step: 2.5, per: "side", rest: 50 },
   db_reverse_lunge:     { name: "DB Reverse Lunge", handKg: true, type: "weight", scale: DB_SCALE, step: 1, per: "leg", rest: 105 },
   db_hip_thrust:        { name: "DB Hip Thrust", type: "weight", scale: DB_SCALE, step: 1, rest: 105, start: 20, cue: "One dumbbell across your hip crease, upper back on the bench. Drive through your heels, squeeze your glutes at the top, chin tucked." },
-  glute_bridge:         { name: "Glute Press (Machine)", type: "weight", step: 2.5, rest: 105, cue: "Adjust the machine to fit. Push through your heels, squeeze your glutes, return slowly. Start light and adjust after set 1." },
+  glute_bridge:         { name: "Glute Press (Machine)", type: "weight", step: 2.5, rest: 105, per: "leg", cue: "Chest on the pad, back flat. Push the plate back through your heel, squeeze your glute, return slowly. (Per leg.)" },
   // Skating program (2026-11-24, skating chat). Timed + fixed = hold/duration from the workout item; noKg = no weight; live = word on the live timer
   single_leg_balance:   { name: "Single-Leg Balance (Balance Plate)", type: "timed", fixed: true, noKg: true, step: 5, per: "leg", rest: 30 },
   copenhagen_short:     { name: "Copenhagen Plank (Short Lever)", type: "timed", fixed: true, noKg: true, step: 5, per: "side", rest: 50 },
