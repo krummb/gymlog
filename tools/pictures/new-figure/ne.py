@@ -3,7 +3,7 @@ from nd import *
 from nc import hthr
 from muscles import SETS
 import studio
-SETS['sdelt']=['dl']
+SETS['sdelt']=['dl'];SETS['brach']=['bra','brr']
 def bar(s,c,ax,half,r=.0145):ax=nz(v(*ax));s.cone(c-ax*half,c+ax*half,r,r,mat=3)
 def bbx(s,c,half=.66,r=.19):
     bar(s,c,(1,0,0),half+.17,.014)
@@ -48,12 +48,12 @@ def plankp(kind):
     print('plank kind',kind,np.round(x,3));return mk(*x)
 PL=[-.012]
 def plk(s,e):return plankp(0),{('abs',''):1,('obl',''):1}
-def psh(s,e):return plankp(1 if e else 2),({('pec',''):1} if e else {})
+def psh(s,e):return plankp(1 if e else 2),({('pec',''):1,('tri',''):2} if e else {})
 # --- barbell and hinge -----------------------------------------------------
 @lru_cache(None)
 def bsqp(e):
     al=math.radians(43 if e else 5);up=v(math.sin(al),math.cos(al),0);fw=v(up[1],-up[0],0);h=v(-.262,.500,0) if e else v(-.02,.998,0);b=h+up*SQ[0]-fw*SQ[1]
-    return dict(hip=h,up=up,fwd=fw,legs={k:((0,.076,q*.17),(1,0,q*.45),(1,0,q*.38)) for k,q in LR},arms={k:(grip(b+v(0,0,q*.37),nz(U+fw*.0+up*.6-fw*.25),fw),(-.7,-1,q*.35),tuple(nz(v(0,1,0)+up*.6-fw*.25)),tuple(fw),1) for k,q in LR},look=v(.22,.97,0)),b
+    return dict(hip=h,up=up,fwd=fw,legs={k:((0,.076,q*.17),(1,0,q*.45),(1,0,q*.38)) for k,q in LR},arms={k:(grip(b+v(0,0,q*.37),nz(U+fw*.0+up*.6-fw*.25),fw),(-.7,-1,q*.35),tuple(nz(v(0,1,0)+up*.6-fw*.25)),tuple(fw),1) for k,q in LR},look=v(.22,.97,0),soft=[(v(x,1.41,.05),.055,120) for x in(-.207,.207)]),b
 SQ=[.500,.086]
 def bsq(s,e):a,b=bsqp(e);plates(s,b,.68,.19);return a,({('quad',''):1,('glute',''):1} if e else {})
 @lru_cache(None)
@@ -123,7 +123,7 @@ def stp(s,e):
 @lru_cache(None)
 def farp():
     a=dict(hip=v(.0,.985,0),up=nz(v(.03,1,0)),fwd=nz(v(1,-.03,0)),legs={'R':((.215,.092,.09),(1,0,0),(.97,.18,.03)),'L':((-.255,.178,-.09),(1,0,0),(.80,-.60,0))},arms={});return a,hang(a,.285,172)
-def far(s,e):a,cs=farp();bells(s,cs,(1,0,0),.055,.062);return a,{('flex',''):1,('trap',''):1}
+def far(s,e):a,cs=farp();bells(s,cs,(1,0,0),.055,.062);return a,{('flex',''):1,('ext',''):1,('trap',''):2}
 # --- cables and arms -------------------------------------------------------
 def two(a,ue,de,pn,pole=None):
     a['arms']={k:((.3,1.1,q*.2),(-1,0,0),D,(0,0,-q),1) for k,q in LR}
@@ -141,7 +141,7 @@ def hamp(e):
 def hamc(s,e):
     a=hamp(e);J=Jp(a);t=math.radians(54 if e else -86)
     for k in'LR':dumb(s,J['g'+k],(-math.sin(t),math.cos(t),0),.045,.045)
-    return a,({('bi',''):1} if e else {})
+    return a,({('bi',''):1,('brach',''):1} if e else {})
 @lru_cache(None)
 def icup(e):
     b=math.radians(50);up=v(-math.cos(b),math.sin(b),0);fw=v(up[1],-up[0],0);h=v(0,.525,0);t=math.radians(52 if e else -86)
@@ -171,7 +171,7 @@ def ccrp(e):
     return a,lk
 CR=[-.01]
 def ccr(s,e):
-    a,lk=ccrp(e);J=Jp(a);m=(J['gL']+J['gR'])/2;p=v(.86,2.06,0);k=m+nz(p-m)*.26;rope(s,J['gL'],J['gR'],k);cab(s,k,p);col(s,.86,2.06,1,h=2.2);return a,({('abs',''):1} if e else {})
+    a,lk=ccrp(e);J=Jp(a);m=(J['gL']+J['gR'])/2;p=v(.86,2.06,0);k=m+nz(p-m)*.26;rope(s,J['gL'],J['gR'],k);cab(s,k,p);col(s,.86,2.06,1,h=2.2);return a,({('abs',''):1,('obl',''):2} if e else {})
 @lru_cache(None)
 def oacp(e):
     a=dict(hip=(0,BT+.085,0),up=v(-.01,1,0),fwd=(1,0,0),legs={k:((.46,.076,q*.17),(1,1,0),(1,0,q*.12)) for k,q in LR},arms={'L':((.30,.665,-.13),(-.6,-.8,-.9),(1,-.05,0),D,-.05),'R':((.085,.765,.185),(-1,-.2,.22),(1,-.10,-.05),(0,0,-1),1)})
@@ -214,15 +214,15 @@ def fly(s,e):
     return a,({('pec',''):1} if e else {})
 @lru_cache(None)
 def ohpp(e):
-    a=stand_z(.12);a['look']=U;g=.275
-    for k,q in RL:a['arms'][k]=((q*g,1.5,.1),(q*.55,-1,.45) if not e else (q,-.2,.2),(0,1,-.10) if not e else U,Z3,1)
+    a=stand_z(.12);a['look']=U;g=.275 if e else .29
+    for k,q in RL:a['arms'][k]=((q*g,1.5,.1),(q*.45,-1,.40) if not e else (q,-.2,.2),(0,.71,-.71) if not e else U,(0,.71,.71) if not e else Z3,1)
     if e:
         for k,q in RL:y=togrip(a,k,lambda y,q=q:(q*g,y,.012),2.08,171)[1]
         return a,v(0,y,.012)
-    b=v(0,1.425,.140)
+    b=v(0,1.52,.15)
     for k,q in RL:r=a['arms'][k];a['arms'][k]=(grip(b+v(q*g,0,0),r[2],r[3]),)+r[1:]
     return a,b
-def ohp(s,e):a,b=ohpp(e);bbx(s,b);return a,({('delt',''):1} if e else {})
+def ohp(s,e):a,b=ohpp(e);bbx(s,b);return a,({('delt',''):1,('tri',''):2} if e else {})
 # --- hanging and support ---------------------------------------------------
 @lru_cache(None)
 def chp(e):
@@ -235,9 +235,9 @@ def rig(s):
     bar(s,v(0,BY,0),(1,0,0),.70)
     for q in(-1,1):s.box(v(q*.72,1.19,0),v(.03,1.19,.03));s.box(v(q*.72,.02,0),v(.04,.02,.25))
 def chn(s,e):rig(s);return chp(e),({('lat',''):1,('bi',''):1} if e else {})
-def footbell(s,a,fw):
+def footbell(s,a,fw,dy=.085):
     """dumbbell held between the feet: the upper end rests on top of the feet"""
-    J=Jp(a);c=(J['aL']+J['aR'])/2+v(*fw)*.095-v(0,.085,0);dumb(s,c,U,.055,.062)
+    J=Jp(a);c=(J['aL']+J['aR'])/2+v(*fw)*.095-v(0,dy,0);dumb(s,c,U,.055,.062)
 @lru_cache(None)
 def wpp(e):
     a=dict(pupp(e));a['legs']={k:((r[0][0]*1.15,)+tuple(r[0][1:]),r[1],r[2]) for k,r in a['legs'].items()};return a
@@ -260,7 +260,7 @@ def dbars(s):
 def dip(w):
     def f(s,e):
         dbars(s);a=dipp(e)
-        if w:footbell(s,a,(-.35,-.05,0))
+        if w:footbell(s,a,(-.35,-.05,0),.025)
         return a,({('tri',''):1,('pec',''):1} if e else {})
     return f
 IB=.95
@@ -279,7 +279,7 @@ def irw(s,e):
     return irp(e),({('lat',''):1,('rhom',''):1,('rdelt',''):1} if e else {})
 @lru_cache(None)
 def dhtp(e):
-    a=dict(hthr(studio.S(),e)[0]);h,up,fw=a['hip'],a['up'],a['fwd'];b=h+fw*.158+up*.045
+    a=dict(hthr(studio.S(),e)[0]);h,up,fw=a['hip'],a['up'],a['fwd'];b=h+fw*.190+up*.045
     a['arms']={k:(tuple(b+v(0,0,q*.225)-v(0,0,0)+fw*.015-v(.10,0,0)),(-.6,-.1,q),(1,-.12,-q*.25),tuple(nz(-fw*.6-v(0,0,q*.8))),.55) for k,q in LR};return a,b
 def dht(s,e):
     a,b=dhtp(e);dumb(s,b,(0,0,1),.075,.075);s.box(v(-.485,.355,0),v(.14,.04,.42),.025)
@@ -297,16 +297,30 @@ def lcm(s,e):
     for q in(-1,1):s.cone(r+v(0,0,q*.10-.06),r+v(0,0,q*.10+.06),.040,.040,mat=3)
     s.cone(pv-v(0,0,.02),v(.30,.05,z-.02),.022,.022,mat=2);s.box(v(.30,.02,z-.02),v(.16,.02,.03),mat=3)
     return a,({('ham',''):1} if e else {})
-studio.FRONT|={'ham_curl','db_hip_thrust','incline_db_curl','db_step_up','inverted_row','dips','weighted_dips'}
+def gpr(s,e):
+    """glute press machine, standing, right leg pushes a plate back"""
+    t=math.radians(51);up=v(math.cos(t),math.sin(t),0);fw=v(up[1],-up[0],0);h=v(-.05,.985,0);A=math.radians
+    th,sh=((-25,65) if not e else (GP[0],GP[0]+GP[1]));dr=lambda b:v(-math.sin(A(b)),-math.cos(A(b)),0)
+    kn=h+dr(th)*TH*.999;d=dr(sh);an=kn+d*SH_*.999;ft=v(-d[1],d[0],0);p=h+up*.35+fw*.172
+    a=dict(hip=h,up=up,fwd=fw,legs={'R':((an[0],an[1],.11),tuple(ft),tuple(ft)),'L':((0,.076,-.11),(1,0,0),(1,0,0))},arms={k:(grip((.56,1.10,q*.23),(.75,-.66,0),(0,0,-q)),(-.5,-1,q*.5),(.75,-.66,0),(0,0,-q),1) for k,q in LR},look=v(.80,.60,0))
+    s.box(p,v(.17,.035,.135),.03,X=up,Y=fw);s.cone(p+fw*.03,v(.47,.80,0),.026,.026,mat=2);s.box(v(.47,.42,0),v(.035,.42,.035));s.box(v(.47,.02,0),v(.18,.02,.28),mat=3)
+    hx=nz(v(.66,.75,0))
+    for q in(-1,1):g=v(.56,1.10,q*.23);s.cone(g-hx*.06,g+hx*.06,.015,.015,mat=3);s.cone(g-hx*.06,v(.47,.80,0),.013,.013,mat=3)
+    c=an+d*.092+ft*.055+v(0,0,.11);s.box(c,v(.15,.014,.085),.01,X=ft,Y=d);pv=v(-.30,1.18,-.34);r=c+d*.02;s.cone(r,v(r[0],r[1],-.34),.018,.018,mat=2);s.cone(v(r[0],r[1],-.34),pv,.022,.022,mat=2);cyl(s,pv,(0,0,1),.03,.06,3)
+    s.box(v(-.30,.60,-.40),v(.035,.60,.03));s.box(v(.08,.02,-.40),v(.55,.02,.035),mat=3)
+    return a,({('glute','R'):1} if e else {})
+GP=[52,17]
+studio.FRONT|={'glute_bridge','ham_curl','db_hip_thrust','incline_db_curl','db_step_up','inverted_row','dips','weighted_dips'}
 NE=dict(ab_wheel=(abw,(.44,.38,0,1.10,30,2),Dw((.60,.72,0),(1.0,.62,0),-6,True),0),plank=(plk,(.98,.26,0,1.12,24,8),NOA,1),push_up=(psh,(.80,.34,0,1.0,46,4),Dw((.70,.86,0),(.70,.58,0),0,True),0),
  back_squat=(bsq,(0,.90,0,1.10,36,8),Dw((.98,1.25,0),(.98,.80,0),0,True),0),barbell_rdl=(brdl,(0,.88,0,1.08,-34,9),Dw((1.0,1.05,0),(1.0,.62,0),0,True),0),db_rdl=(drdl,(0,.88,0,1.06,-30,8),Dw((.62,1.00,0),(.62,.52,0),0,True),0),
  cable_pull_through=(pth,(-.32,.92,0,1.14,-28,8),Dw((-.52,1.32,0),(-.12,1.42,0),0,True),0),trap_bar_deadlift=(tbar,(.05,.86,0,1.10,38,12),Dw((1.0,1.05,0),(1.0,.63,0),0,True),0),
  db_reverse_lunge=(lun(0,2),(-.10,.88,0,1.08,16,6),Dw((-.05,-.02,.16),(-.46,-.02,.16)),0),db_split_squat=(lun(0,1),(-.14,.80,0,1.04,16,6),Dw((.62,1.02,0),(.62,.62,0),0,True),0),db_step_up=(stp,(.16,1.12,0,1.24,-18,6),Dw((.78,.75,0),(.78,1.20,0)),0),farmers_carry=(far,(0,.92,0,1.02,36,7),Dw((.36,.55,.2),(.74,.55,.2)),1),
  cable_curl=(cuc,(.40,1.04,0,1.18,28,6),Dw((.60,.82,0),(.52,1.34,0),14),0),hammer_curl=(hamc,(.04,.93,0,1.02,38,6),Dw((.50,.80,.2),(.46,1.26,.2),14),0),incline_db_curl=(icu,(-.04,.66,0,.92,30,9),Dw((.66,.74,0),(.54,1.18,0),14),0),
  triceps_pushdown=(tpd,(.18,1.10,0,1.20,-24,6),Dw((.62,1.22,0),(.46,.86,0),-12),0),overhead_triceps_ext=(oxt,(-.12,1.14,0,1.24,-26,5),Dw((.10,2.16,0),(.62,2.22,0),-14),0),cable_crunch=(ccr,(.12,1.02,0,1.20,22,6),Dw((.46,1.52,0),(.60,1.02,0),-16),0),
- one_arm_cable_row=(oac,(.48,.72,0,1.14,-34,9),Dw((.60,1.02,.2),(.20,1.02,.2)),0),lateral_raise=(lr,(0,.95,0,1.06,20,6),lambda c,n:Aw(c,(.50,.86,.1),(.80,1.24,.1),12)+Aw(c,(-.50,.86,.1),(-.80,1.24,.1),-12),0),cable_lateral=(cl,(.14,.98,0,1.16,-16,6),lambda c,n:Aw(c,(-.42,.80,.1),(-.76,1.22,.1),-12),0),
+ one_arm_cable_row=(oac,(.48,.72,0,1.14,-34,9),Dw((.60,1.02,.2),(.20,1.02,.2)),0),lateral_raise=(lr,(0,.95,0,1.06,20,19),lambda c,n:Aw(c,(.50,.86,.1),(.80,1.24,.1),12)+Aw(c,(-.50,.86,.1),(-.80,1.24,.1),-12),0),cable_lateral=(cl,(.14,.98,0,1.18,-16,19),lambda c,n:Aw(c,(-.42,.80,.1),(-.76,1.22,.1),-12),0),
  cable_fly=(fly,(0,.98,0,1.28,8,13),lambda c,n:Aw(c,(.72,1.12,.30),(.32,1.06,.62),12)+Aw(c,(-.72,1.12,.30),(-.32,1.06,.62),-12),0),overhead_press=(ohp,(0,1.18,0,1.28,24,5),Dw((.44,1.62,0),(.44,1.96,0)),0),
  chin_up=(chn,(0,1.32,0,1.38,28,3),Dw((.50,1.45,0),(.50,1.90,0)),0),weighted_pull_up=(wpu,(0,1.30,0,1.40,18,3),Dw((.52,1.45,0),(.52,1.90,0)),0),dips=(dip(0),(-.02,1.02,0,1.14,26,6),Dw((.56,1.62,0),(.56,1.28,0),0,True),0),weighted_dips=(dip(1),(-.02,1.02,0,1.14,26,6),Dw((.56,1.62,0),(.56,1.28,0),0,True),0),
+ glute_bridge=(gpr,(-.18,.88,0,1.08,-30,6),Dw((-.40,.12,.11),(-.90,.32,.11),-8),0),
  ham_curl=(lcm,(.10,.62,0,1.10,16,10),Dw((1.10,.74,.1),(.72,1.20,.1),20),0),
  inverted_row=(irw,(-.70,.62,0,1.08,-52,3),Dw((-.28,1.06,0),(-.28,1.40,0)),0),db_hip_thrust=(dht,(-.04,.46,0,.90,-26,1),Dw((0,.80,0),(0,1.02,0)),0))
 low=lambda X,J,r:('trunk',mn(X,TRK),'feet',mn(X,FEET),'torso',round(math.degrees(math.asin(np.clip(J_up(J),-1,1)))))
@@ -321,5 +335,5 @@ CK['chin_up']=CK['weighted_pull_up']=lambda X,J,r:('chin-bar',round((X[HEAD,1].m
 CK['dips']=CK['weighted_dips']=lambda X,J,r:('sh-elbow y',J['sR'][1].round(3),J['eR'][1].round(3),'feet',mn(X,FEET))
 CK['inverted_row']=lambda X,J,r:('bar-chest gap',gapline(X,TRK,(IX[0],IB),.0145),'start low',round(r[0][0][:,1].min()*100,1),'line',round(ang((J['sL']+J['sR'])/2,J['hip'],(J['aL']+J['aR'])/2)))
 CK['push_up']=lambda X,J,r:('low: trunk',mn(r[0][0],TRK),'low elbow',ang(r[0][1]['sR'],r[0][1]['eR'],r[0][1]['wR']),'arm-torso deg',round(ang(r[0][1]['eR'],r[0][1]['sR'],r[0][1]['hR'])))
-CK['overhead_press']=lambda X,J,r:('start bar gap',round((np.hypot(r[0][0][TRK|HEAD,1]-1.425,r[0][0][TRK|HEAD,2]-.140).min()-.0145)*100,1))
+CK['overhead_press']=lambda X,J,r:('start bar gap',round((np.hypot(r[0][0][TRK|HEAD,1]-1.52,r[0][0][TRK|HEAD,2]-.15).min()-.0145)*100,1))
 if __name__=='__main__':run(NE,sys.argv[1:] or list(NE),chk=CK)
