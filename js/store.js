@@ -304,6 +304,29 @@ function migrate(db) {
     }
     db.progRev = Math.max(db.progRev || 0, 20);
   }
+  if ((db.progRev || 0) < 21) {
+    // 21 (2026-12-28, skating chat 27 Dec): the Copenhagen plank was the Long Lever all along: logged sets, "Last" and SK4 S2 move over.
+    // Block 2: S3 Z2 dates, lighter week 25-31 Jan, DB Bench 10-12, pull-ups 3-4; Pallof press with both hands.
+    const X = db.exercises, S = "copenhagen_short", G = "copenhagen_long", sk = db.programs.sk4;
+    if (X[S] && X[G]) {
+      for (const x of Object.values(db.sessions || {})) if (x.entries && x.entries[S] && !x.entries[G])
+        x.entries = Object.fromEntries(Object.entries(x.entries).map(([k, v]) => [k === S ? G : k, v]));
+      if (X[S].last && !X[G].last) { X[G].last = X[S].last; X[S].last = null; }
+      if (sk && sk.workouts.B) for (const l of [sk.workouts.B.items, sk.workouts.B.short]) if (l && !l.some((i) => i.ex === G))
+        for (const i of l) if (i.ex === S) { i.ex = G; i.min = i.max = 20; }
+    }
+    if (sk) {
+      if (sk.workouts.A) for (const i of [...(sk.workouts.A.items || []), ...(sk.workouts.A.short || [])]) {
+        if (i.ex === "db_bench" && i.min === 8 && i.max === 10) { i.min = 10; i.max = 12; }
+        if (i.ex === "pull_up" && i.min === 3 && i.max === 3) i.max = 4;
+      }
+      const z = sk.workouts.C && sk.workouts.C.items.find((i) => i.ex === "cardio_z2");
+      if (z) z.dated = [["2026-12-21", 1200], ["2026-12-28", 1800], ["2027-01-04", 2100], ["2027-01-11", 2400], ["2027-01-18", 2700], ["2027-01-25", 1200]];
+      sk.shortDates = [["2026-12-21", "2026-12-27"], ["2027-01-25", "2027-01-31"]];
+    }
+    if (X.pallof_press) X.pallof_press.cue = GUIDES.pallof_press.cue;
+    db.progRev = Math.max(db.progRev || 0, 21);
+  }
   linkActive(db);
   return db;
 }

@@ -1,7 +1,7 @@
 // Alternative exercises shown in the hint line (ids, best first). Only shown if they exist and are not already in today's workout.
 export const ALTS = {
   skater_bound: ["lateral_step_up", "slider_lateral_push"], lateral_step_up: ["skater_bound"], slider_lateral_push: ["db_lateral_lunge", "skater_bound"], db_lateral_lunge: ["slider_lateral_push"], cardio_z2: ["backpack_walk"], band_ext_rotation: ["db_side_ext_rotation"], db_side_ext_rotation: ["band_ext_rotation"], backpack_walk: ["cardio_z2"],
-  db_sl_rdl: ["db_rdl"], copenhagen_short: ["side_plank"], side_plank: ["copenhagen_short"], cable_hip_abduction: [], low_walk: ["skating_crouch_hold"], skating_crouch_hold: ["low_walk", "skating_crouch_hold"], straight_arm_pulldown: ["reverse_fly"], ball_leg_curl: ["seated_leg_curl", "prone_leg_curl"], seated_leg_curl: ["ball_leg_curl"],
+  db_sl_rdl: ["db_rdl"], copenhagen_short: ["side_plank"], copenhagen_long: ["copenhagen_short"], side_plank: ["copenhagen_short"], cable_hip_abduction: [], low_walk: ["skating_crouch_hold"], skating_crouch_hold: ["low_walk", "skating_crouch_hold"], straight_arm_pulldown: ["reverse_fly"], ball_leg_curl: ["seated_leg_curl", "prone_leg_curl"], seated_leg_curl: ["ball_leg_curl"],
   db_bench: ["bench_press", "push_up"], seated_row: ["one_arm_cable_row", "inverted_row"], db_shoulder_press: ["overhead_press"],
   cable_lateral: ["lateral_raise"], triceps_pushdown: ["overhead_triceps_ext"], face_pull: ["reverse_fly"],
   goblet_squat: ["back_squat"], db_rdl: ["barbell_rdl"], db_split_squat: ["db_reverse_lunge", "db_step_up"],

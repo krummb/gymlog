@@ -426,9 +426,9 @@ export const GUIDES = {
   "mistakes": "pulling with your arms; pushing your hips back instead of curling; using too much weight"
  },
  "pallof_press": {
-  "cue": "Stand side-on to the cable, press the handle straight out and resist the rotation. (Per side.)",
+  "cue": "Stand side-on to the cable, both hands on the handle. Press it straight out and resist the rotation. (Per side.)",
   "steps": [
-   "Pulley at chest height with a single handle. Stand side-on, feet shoulder-width, handle held at your chest.",
+   "Pulley at chest height with a single handle. Stand side-on, feet shoulder-width, both hands around the handle at your chest.",
    "Brace your core and press the handle straight out in front of you.",
    "Hold for 1-2 s, resisting the pull to rotate.",
    "Bring it back to your chest. Finish all reps, then switch sides."
