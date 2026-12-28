@@ -37,7 +37,7 @@ function step(f, d) {
 
 function values() {
   const out = {};
-  cur.fields.forEach((f) => { const i = layer.querySelector(`input[data-f="${f.id}"]`); out[f.id] = i ? i.value : ""; });
+  cur.fields.forEach((f) => { const i = layer.querySelector(`input[data-f="${f.id}"]`); out[f.id] = !i ? "" : i.type === "checkbox" ? i.checked : i.value; });
   return out;
 }
 
@@ -57,11 +57,12 @@ function finish(v) {
 }
 
 function fieldHtml(f) {
+  if (f.check) return `<label class="chk"><input type="checkbox" data-f="${f.id}" ${f.value ? "checked" : ""}> ${esc(f.label)}</label>`;
   if (f.stepper) {
     return `<div class="cdrow"><label>${esc(f.label)}</label><span class="cdstep"><button class="btn sq" data-cd="step" data-f="${f.id}" data-d="-1" aria-label="Less">−</button><input data-f="${f.id}" inputmode="numeric" value="${esc(f.value)}"><button class="btn sq" data-cd="step" data-f="${f.id}" data-d="1" aria-label="More">+</button></span></div>`;
   }
   const pair = f.pair ? `<span class="cdsep">–</span><input data-f="${f.pair.id}" inputmode="${f.inputmode || "numeric"}" value="${esc(f.pair.value)}" aria-label="${esc(f.pair.label)}">` : "";
-  return `<div class="cdrow"><label>${esc(f.label)}</label><span class="cdin"><input data-f="${f.id}" inputmode="${f.inputmode || "text"}" autocomplete="off" autocapitalize="off" value="${esc(f.value)}"${f.pair ? ` aria-label="${esc(f.pair.min || "min")}"` : ""}>${pair}${f.unit ? `<i>${esc(f.unit)}</i>` : ""}</span></div>`;
+  return `<div class="cdrow"><label>${esc(f.label)}</label><span class="cdin"><input data-f="${f.id}"${f.type ? ` type="${f.type}"${f.max ? ` max="${esc(f.max)}"` : ""}` : ""}${f.ph ? ` placeholder="${esc(f.ph)}"` : ""} inputmode="${f.inputmode || "text"}" autocomplete="off" autocapitalize="off" value="${esc(f.value)}"${f.pair ? ` aria-label="${esc(f.pair.min || "min")}"` : ""}>${pair}${f.unit ? `<i>${esc(f.unit)}</i>` : ""}</span></div>`;
 }
 
 // opts: { title, msg, fields:[{id,label,value,unit,inputmode,stepper,min,max,pair:{id,value,label}}], ok, cancel (false = no cancel button), validate(values)->error|null, danger }

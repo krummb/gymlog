@@ -112,6 +112,8 @@ export const extraExercises = {
   seated_leg_curl:      { name: "Mx Seated Leg Curl", type: "weight", step: 2.5, rest: 75 },
   straight_arm_pulldown: { name: "Cable Straight-Arm Pulldown", type: "weight", step: 2.5, rest: 75, start: 10 },
   cardio_z2:            { name: "Steady Cardio Z2 (Bike/Rower)", type: "timed", fixed: true, noKg: true, step: 60, rest: 60, live: "Easy" },
+  skating_tour:         { name: "Skating Tour (Ice)", type: "timed", fixed: true, noKg: true, step: 60, tour: true },
+  hike:                 { name: "Walk / Hike (Outdoor)", type: "timed", fixed: true, noKg: true, step: 60, tour: true },
   backpack_walk:        { name: "Backpack Incline Walk", type: "timed", fixed: true, noKg: true, step: 60, rest: 60, live: "Walk" },
   bfr_leg_extension:    { name: "BFR Leg Extension (Optional)", type: "weight", step: 2.5, rest: 30 },
   db_step_up:           { name: "DB Step-Up", handKg: true, type: "weight", scale: DB_SCALE, step: 1, per: "leg", rest: 105 },

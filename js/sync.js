@@ -1,3 +1,4 @@
+import { hm } from "./logic.js";
 // Optional one-way backup to a private GitHub repo, so the data can be read without exporting from the phone.
 // Writes two files: gymlog.json (everything) and log.md (readable: current weights + finished sessions, newest first).
 // Settings (repo, token) live in their own localStorage key, never inside the exported data.
@@ -20,6 +21,7 @@ const fmtDate = (iso) => iso.slice(0, 10);
 function setsText(ex, sets) {
   if (!sets.length) return "-";
   const unit = ex.type === "timed" ? "s" : ex.repUnit || "";
+  if (ex.tour) return sets.map((s) => hm(s.reps)).join(", ");
   if (ex.type === "timed") {
     const sides = ex.per === "direction" ? ["front", "back", "left", "right"] : ex.per === "leg" || ex.per === "side" ? ["L", "R"] : null;
     return sets.map((s, i) => (sides ? sides[i % sides.length] + " " : "") + (s.kg ? `${s.reps} s (+${s.kg} kg)` : `${s.reps} s`)).join(", ");
@@ -35,7 +37,7 @@ function setsText(ex, sets) {
 }
 
 export function buildLog(db) {
-  const L = [`# GymLog results`, ``, `Generated ${new Date().toISOString()} · kg · weights for dumbbells are per hand · reps listed per set in order · per-leg/side exercises listed L, R in order (L/R labels where logged separately) · note: = the user's own remark on that exercise that day`, ``];
+  const L = [`# GymLog results`, ``, `Generated ${new Date().toISOString()} · kg · weights for dumbbells are per hand · reps listed per set in order · per-leg/side exercises listed L, R in order (L/R labels where logged separately) · note: = the user's own remark on that exercise that day · Free workout = outside the program, does not move the S1-S4 order or the current weights`, ``];
   if ((db.bodyLog || []).length) L.push(`## Body weight`, ``, ...db.bodyLog.slice().reverse().map((b) => `- ${b.date}: ${b.kg} kg`), ``);
   L.push(`## Current exercise weights`, ``);
   for (const e of Object.values(db.exercises)) {
@@ -47,9 +49,9 @@ export function buildLog(db) {
   const sessions = Object.values(db.sessions).sort((a, b) => (b.startedAt || "").localeCompare(a.startedAt || ""));
   for (const s of sessions) {
     const p = db.programs && db.programs[s.program];
-    const w = (p ? p.workouts : db.workouts)[s.workout];
+    const w = s.free ? null : (p ? p.workouts : db.workouts)[s.workout];
     const mins = s.finishedAt ? Math.round((new Date(s.finishedAt) - new Date(s.startedAt)) / 60000) : null;
-    L.push(`### ${fmtDate(s.startedAt)} · ${p ? p.code + " · " : ""}Workout ${s.workout}${w ? " · " + w.name : ""}${s.short ? " · short version" : ""}${mins != null ? ` · ${mins} min` : " · in progress / unfinished"}`);
+    L.push(s.free ? `### ${fmtDate(s.startedAt)} · Free workout${s.name ? " · " + s.name : ""}${s.past ? " · logged afterwards" : Object.keys(s.entries).length && Object.keys(s.entries).every((i) => (db.exercises[i] || {}).tour) ? "" : mins != null ? ` · ${mins} min` : " · in progress / unfinished"}` : `### ${fmtDate(s.startedAt)} · ${p ? p.code + " · " : ""}Workout ${s.workout}${w ? " · " + w.name : ""}${s.short ? " · short version" : ""}${mins != null ? ` · ${mins} min` : " · in progress / unfinished"}`);
     if (s.warmup) L.push(`- Warm-up: ${s.warmEx ? s.warmEx : s.warmup === true ? "done" : s.warmup}${s.warmSec ? ` (${Math.round(s.warmSec / 60)} min)` : ""}`);
     const order = w ? w.items.map((i) => i.ex).filter((id) => s.entries[id]) : [];
     for (const id of Object.keys(s.entries)) if (!order.includes(id)) order.push(id);
@@ -57,10 +59,11 @@ export function buildLog(db) {
       const en = s.entries[id], ex = db.exercises[id];
       if (!ex) continue;
       const body = en.status === "skipped" ? "skipped" : setsText(ex, en.sets || []);
-      const m = en.machine && Object.keys(en.machine).length ? en.machine : null;
+      const m = !ex.tour && en.machine && Object.keys(en.machine).length ? en.machine : null, tm = ex.tour && en.machine;
       const mt = m ? " · machine: " + [m.type, m.dist && m.dist + (m.type === "Row" || m.type === "SkiErg" ? " m" : " km"), m.kcal && m.kcal + " kcal", m.hr && "avg HR " + m.hr, m.watts && "avg " + m.watts + " W", m.pace && m.pace + "/500 m", m.rate && "rate " + m.rate, m.level && "level " + m.level].filter(Boolean).join(", ") : "";
       const iv = (en.sets || []).map((x, i) => x.m ? `${i + 1}) ` + [x.m.dist && x.m.dist + " m", x.m.pace && x.m.pace + "/500 m", x.m.kcal && x.m.kcal + " kcal", x.m.rate && "rate " + x.m.rate].filter(Boolean).join(", ") : "").filter(Boolean);
-      L.push(`- ${ex.name}: ${body}${mt}${iv.length ? " · per interval: " + iv.join("; ") : ""}${en.note ? ` · note: "${String(en.note).replace(/\s+/g, " ")}"` : ""}`);
+      const tt = tm ? [tm.dist && tm.dist + " km", tm.pack && "pack " + tm.pack + " kg", tm.hr && "avg HR " + tm.hr].filter(Boolean).map((x) => " · " + x).join("") : "";
+      L.push(`- ${ex.name}: ${body}${tt}${mt}${iv.length ? " · per interval: " + iv.join("; ") : ""}${en.note ? ` · note: "${String(en.note).replace(/\s+/g, " ")}"` : ""}`);
     }
     L.push(``);
   }

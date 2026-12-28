@@ -30,7 +30,7 @@ export const CATS = {
   ...C("Balance & skating", ["single_leg_balance", "copenhagen_short", "copenhagen_long", "cable_hip_abduction", "tibialis_raise", "skater_bound", "lateral_step_up", "slider_lateral_push", "db_lateral_lunge", "low_walk", "skating_crouch_hold"]),
   ...C("Mobility & recovery", ["band_ext_rotation", "db_side_ext_rotation", "hip_flexor_stretch", "thoracic_rotation", "ankle_mobility", "neck_iso", "cat_cow", "figure4_stretch", "supine_hamstring", "calf_stretch", "childs_pose"]),
   ...C("Forearms & grip", ["dead_hang", "wrist_curl", "reverse_wrist_curl", "forearm_rotation", "finger_extension"]),
-  ...C("Cardio", ["cardio_4x4", "cardio_z2", "backpack_walk"]),
+  ...C("Cardio", ["cardio_4x4", "cardio_z2", "backpack_walk", "skating_tour", "hike"]),
   db_sl_rdl: "Legs: hinge & glutes", straight_arm_pulldown: "Back & pull", ball_leg_curl: "Legs: hinge & glutes", seated_leg_curl: "Legs: hinge & glutes", bfr_leg_extension: "Legs: squat & lunge", side_plank: "Core & carry",
   ...C("Core & carry", ["bird_dog", "dead_bug", "glute_bridge_hold", "plank", "hanging_knee_raise", "ab_wheel", "cable_crunch", "pallof_press", "farmers_carry"]),
 };

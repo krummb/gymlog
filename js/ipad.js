@@ -65,7 +65,7 @@ const itemsNow = (p, w) => (isShort(p, w) ? w.short : w.items);
 const planOf = (id, it) => { const t = ptText(id, it); if (t) return t; const ex = exOf(id); return `${L.setsOf(ex, it)} × ${repsOf(ex, it)}`; };
 function history(id, n = 5) {
   const out = [];
-  for (const s of finished()) { const e = s.entries && s.entries[id]; if (e && e.sets && e.sets.length) out.push({ day: fmtDay(s.startedAt), txt: L.setsSummary(exOf(id), e.sets), note: e.note }); if (out.length >= n) break; }
+  for (const s of finished()) { const e = s.entries && s.entries[id]; if (e && e.sets && e.sets.length) out.push({ day: fmtDay(s.startedAt) + (s.free ? " · free" : ""), txt: L.setsSummary(exOf(id), e.sets), note: e.note }); if (out.length >= n) break; }
   return out;
 }
 

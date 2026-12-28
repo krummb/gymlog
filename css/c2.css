@@ -384,3 +384,13 @@ footer .drives .drive { height:44px; position:relative; display:flex; align-item
 .logged.tedit { cursor:pointer; }
 .logged.tedit .small { color:var(--teal, #4cc); }
 .lsets .btn.tedit { font:inherit; color:inherit; background:none; border:1px dashed #888; padding:2px 8px; margin:2px 0; }
+
+/* 0.37.0 free workout */
+footer .drives .drive.dfree { flex:0 0 44px; border-style:dashed; }
+.drive.dfree .dn { color:var(--teal); font-size:15px; }
+.drive.dfree .dn small { color:inherit; }
+#cdlg .cdin input[type=date] { -webkit-appearance:none; appearance:none; min-width:0; text-align:left; }
+footer .drives .drive.dfree { flex-basis:40px; }
+.drive:not(.dfree) .dn { font-size:12px; }
+#cdlg .chk { display:flex; align-items:center; gap:8px; }
+#cdlg .chk input { flex:none; width:22px; height:22px; min-height:0; margin:0; }

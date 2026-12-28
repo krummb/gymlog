@@ -38,10 +38,16 @@ const I = {
 // ---------- state helpers ----------
 function session() {
   const s = L.openSession(db);
-  return s && s.workout === ui.letter && (s.program || db.activeProgram) === db.activeProgram ? s : null;
+  return s && s.workout === ui.letter && (s.free || (s.program || db.activeProgram) === db.activeProgram) ? s : null;
 }
+// Free workout: letter "F", not part of any program; its exercises are all session.extra (see L.newFree)
+const isFree = () => ui.letter === L.FREE;
+const isPast = () => { const s = session(); return !!(s && s.past); };
+const freeName = (s) => (s && s.name) || "Free workout";
+const wlabel = (s) => (s.free ? "The free workout" : `Workout ${s.workout}`);
+const fmtDay = (iso) => new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 const prog = () => db.programs[db.activeProgram];
-function workout() { return db.workouts[ui.letter]; }
+function workout() { return isFree() ? { name: freeName(session()), items: [] } : db.workouts[ui.letter]; }
 const items = () => L.sessionItems(workout(), session() || (ui.short && workout().short && workout().short.length ? { short: true, entries: {} } : null)); // today's exercises (program + today-only swaps/additions)
 
 function pickLetter() {
@@ -83,7 +89,7 @@ function ensureSession() {
     if (any) {
       // asked in the C2 dialog; on "Finish it" the action that needed a session is run again
       const again = ui.cur, letter = ui.letter;
-      cConfirm(`Workout ${other.workout} is unfinished. Finish it and start ${letter}?`, "Finish it", "Unfinished workout").then((ok) => {
+      cConfirm(`${wlabel(other)} is unfinished. Finish it and start ${letter}?`, "Finish it", "Unfinished workout").then((ok) => {
         if (!ok) return;
         const o = L.openSession(db); if (o) { L.finishSession(db, o); persist(); }
         if (again) again.fn(again.v, again.el);
@@ -100,6 +106,7 @@ function ensureSession() {
 
 // ---------- render ----------
 function render() {
+  if (isFree() && !session()) { pickLetter(); setActive(null); }
   const app = $("#app");
   const scroll = app.querySelector(".body")?.scrollTop || 0;
   const today_ = ui.screen === "today";
@@ -129,6 +136,7 @@ function render() {
 // "GymLog\wo-A\Up-A_Push"
 function titleText() {
   if (ui.screen !== "today") return "GymLog\\" + { programs: "Programs", exercises: "Exercises", settings: "Settings" }[ui.screen];
+  if (isFree()) return `GymLog\\Free\\${workout().name.replace(/\s+/g, "-")}`;
   const [a, ...b] = workout().name.split(/\s+-\s+/);
   return `GymLog\\${prog().code}\\wo-${ui.letter}\\${a.trim().replace(/\s+/g, "-")}${b.length ? "_" + b.join("_").trim().replace(/\s+/g, "-") : ""}`;
 }
@@ -150,13 +158,16 @@ function drivesBar() {
     return `<button class="drive ${l === ui.letter ? "sel" : ""} ${isDone ? "done" : ""}" data-act="letter" data-v="${l}" aria-label="Workout ${l}, ${esc(db.workouts[l].name)}${isDone ? ", done" : ""}"><span class="dl">${l}</span><span class="dn">${esc(a)}${b.length ? `<small>${esc(b.join(" - "))}</small>` : ""}</span></button>`;
   }).join("");
 
-  return `<div class="drives">${drives}</div>`;
+  const free = open && open.free;
+  return `<div class="drives">${drives}<button class="drive dfree ${isFree() ? "sel" : ""}" data-act="free" aria-label="${free ? "Open free workout" : "Start a free workout"}"><span class="dn">${free ? "●" : "+"}<small>Free</small></span></button></div>`;
 }
 
-const noWarm = () => !!(db.programs[db.activeProgram] && db.programs[db.activeProgram].noWarmup);
+const noWarm = () => isFree() || noWarmProg();
+const noWarmProg = () => !!(db.programs[db.activeProgram] && db.programs[db.activeProgram].noWarmup);
 function today() {
   const s = session();
   const w = workout(), its = items();
+  if (isFree() && !its.length) return freeEmpty(s);
   if (!ui.active || (ui.active !== WARM && !its.some((i) => i.ex === ui.active))) {
     const fresh = !s || !!s.warmStart || (!s.warmup && !Object.keys(s.entries).length);
     setActive(fresh && !noWarm() ? WARM : firstOpenItem()?.ex || null);
@@ -192,24 +203,32 @@ function today() {
 
   const allClosed = doneCount === its.length;
   const modeRow = s && !allClosed ? modeSwitch() : "";
-  const fin = allClosed || s ? `<button class="btn finish ${allClosed ? "primary" : ""}" data-act="finish">${allClosed ? "Finish workout " + ui.letter : "Finish workout early"}</button>` : "";
+  const fin = allClosed || s ? `<button class="btn finish ${allClosed ? "primary" : ""}" data-act="finish">${isFree() ? "Finish free workout" : allClosed ? "Finish workout " + ui.letter : "Finish workout early"}</button>` : "";
   const dt = ui.active === WARM ? warmDetail() : ui.active ? detail() : { top: "", info: "" };
   // Phone sits in a pouch, only the top ~4/7 of the screen is reachable: controls first, reading next, the list last.
   return `
     ${dt.top}
     ${allClosed ? fin : ""}
     ${dt.info}
-    <div class="pathbar">▾ <span>gym:\\${esc(w.name.replace(/\s+/g, ""))}\\*.*</span><span class="right">${isShort() ? '<b class="shorttag">short</b> · ' : ""}${L.sessionCountFor(db, ui.letter)} ${L.sessionCountFor(db, ui.letter) === 1 ? "session" : "sessions"} logged</span></div>
+    <div class="pathbar">▾ <span>gym:\\${esc(w.name.replace(/\s+/g, ""))}\\*.*</span><span class="right">${isFree() ? `free · ${esc(fmtDay(s.startedAt))}` : `${isShort() ? '<b class="shorttag">short</b> · ' : ""}${L.sessionCountFor(db, ui.letter)} ${L.sessionCountFor(db, ui.letter) === 1 ? "session" : "sessions"} logged`}</span></div>
     <div class="panel">
       <div class="thead"><span></span><span>Name</span><span>Today</span></div>
       ${[...rows.filter((r) => !r.closed), ...rows.filter((r) => r.closed)].map((r, i) => r.html.replace("@ALT@", i % 2 ? "" : "alt")).join("")}
       <div class="status">${doneCount} / ${its.length} exercises done${s ? "" : " · not started"}</div>
     </div>
-    ${allClosed ? "" : fin}${modeRow}`;
+    ${isFree() ? '<button class="btn finish" data-act="addtoday">+ Add exercise</button>' : ""}${allClosed ? "" : fin}${modeRow}`;
+}
+function freeEmpty(s) {
+  return `<div class="panel"><div class="pathbar">▾ <span>gym:\\${esc(freeName(s).replace(/\s+/g, ""))}\\*.*</span><span class="right">free · ${esc(fmtDay(s.startedAt))}</span></div>
+    <div class="detail"><p>Nothing in this workout yet.</p>
+      <button class="btn primary log" data-act="addtoday">+ Add exercise</button>
+      <button class="btn" data-act="freecancel">Cancel free workout</button>
+      <p class="small">A free workout is saved for you and the PT. It doesn't use up a workout of your program, and "Last" and the PT's targets stay as they are.</p></div></div>`;
 }
 
 // "10 kg · aim 10 · range 8-10": what today's sets are aiming for, and the range they must stay inside
 function planParts(ex, item0) {
+  if (ex.tour) return { a: "time + distance", b: "" };
   const t = ptTgt(item0), item = ptItem(item0);
   if (ex.type === "timed") {
     if (ex.fixed && ex.noKg) return { a: dur(t.reps), b: "" };
@@ -259,7 +278,7 @@ function plan(item) {
   }
   return { sec: L.restFor(db, ex), next: item.ex };
 }
-const planText = (p) => (p.go ? `then ${p.go}` : p.sec ? `then rest ${fmtRest(p.sec)}${p.between ? " · next exercise" : ""}` : "last set");
+const planText = (p) => (isPast() ? `for ${fmtDay(session().startedAt)}` : p.go ? `then ${p.go}` : p.sec ? `then rest ${fmtRest(p.sec)}${p.between ? " · next exercise" : ""}` : "last set");
 
 // Log one set; returns true if the exercise is now complete
 function logSet(item, kg, reps) {
@@ -289,7 +308,7 @@ function fkeys() {
       <button class="btn" data-act="addtoday"><i class="fk">F4</i>Add</button>
       <button class="btn" data-act="rest"><i class="fk">F5</i>Timer</button>
       <button class="btn" data-act="swap"><i class="fk">F6</i>Swap</button>
-      <button class="btn" data-act="skip"><i class="fk">F8</i>${stopEarly() ? "Done" : "Skip"}</button>
+      <button class="btn" data-act="skip"><i class="fk">F8</i>${stopEarly() ? "Done" : isFree() ? "Remove" : "Skip"}</button>
     </div>`;
 }
 
@@ -312,9 +331,12 @@ const AUTO_END = ["single_leg_balance", "copenhagen_short", "copenhagen_long", "
 // timed holds that end by themselves at the goal (exercise.autoEnd overrides; dead hang, Z2 and the walk count up until Stop)
 const isAuto = (id) => { const e = db.exercises[id]; return !!e && e.type === "timed" && (e.autoEnd != null ? e.autoEnd : AUTO_END.includes(baseId(id))); };
 // 0.29.0: the logged time can be corrected by hand (easy cardio first; extend this list later)
-const canEditTime = (id) => ["cardio_z2"].includes(baseId(id));
+const canEditTime = (id) => baseId(id) === "cardio_z2" || (isPast() && db.exercises[id].type === "timed" && !db.exercises[id].tour);
+const isTour = (id) => !!(db.exercises[id] && db.exercises[id].tour);
 // "28:30", "28,30", "28.30" or plain seconds "1710" -> seconds (1 s .. 4 h), else 0
 const parseDur = (v) => { const m = String(v).trim().match(/^(?:(\d+)[:,.](\d{1,2})|(\d+))$/); if (!m) return 0; const n = m[3] != null ? +m[3] : +m[1] * 60 + +m[2]; return n >= 1 && n <= 14400 && (m[2] == null || +m[2] < 60) ? n : 0; };
+// "2:30", "2,30" -> hours and minutes; "45" -> minutes; up to 16 h
+const parseHm = (v) => { const m = String(v).trim().match(/^(?:(\d{1,2})[:,.](\d\d)|(\d{1,3}))$/); if (!m || (m[2] != null && +m[2] > 59)) return 0; const n = (m[3] != null ? +m[3] : +m[1] * 60 + +m[2]) * 60; return n <= 57600 ? n : 0; };
 const isInterval = (id) => baseId(id) === "cardio_4x4"; // hard reps end by themselves; each rep gets its own machine-screen boxes
 const IFIELDS = [["dist", "Distance", "m"], ["pace", "Pace", "/500 m"], ["kcal", "Calories", "kcal"], ["rate", "Rate", "spm"]];
 function intervalBox(id, i, title) {
@@ -383,14 +405,15 @@ function detail() {
   const finished = st.status === "done" || st.status === "skipped";
 
   const hand = L.perHand(ex) ? "/hand" : "";
-  const tgt = timed
+  const tgt = ex.tour ? "Log it afterwards: time, distance, pack weight" : timed
     ? (ex.fixed ? `Today: ${L.setsOf(ex, item)} × ${dur(t.reps)}${L.grp(ex) === 2 ? " per " + ex.per : L.grp(ex) === 4 ? " each direction" : ""}${t.kg ? " +" + L.fmtKg(t.kg) + " " + L.unitOf(ex) : ""}`
       : t.first ? `First time: start at ${t.reps} s` : `Today: ${L.setsOf(ex, item)} × ${t.reps} s${db.settings.autoUp && !t.pt ? " ↑" : ""}`)
     : t.first
       ? (ex.type === "bodyweight" ? `First time: ${item.min === item.max ? item.min : item.min + "–" + item.max} ${ex.repUnit || "reps"} per set, ${prog().light ? "easy, 3–4 reps in reserve" : "stop about 1 rep before failure"}` : `First time: pick a weight that leaves 3–4 reps in reserve`)
       : `Today: ${t.kg ? L.fmtKg(t.kg) + " " + L.unitOf(ex) + hand : "BW"} · ${L.setsOf(ex, item)} × ${L.rangeText(ex, pitem)}${t.up ? " ↑" : ""}`;
 
-  const logged = st.sets.map((x, i) => `<div class="logged${canEditTime(item.ex) ? " tedit" : ""}"${canEditTime(item.ex) ? ` data-act="edittime" data-ex="${item.ex}" data-v="${i}"` : ""}>[x] Set ${L.setNoOf(ex, i + 1)}${L.grp(ex) > 1 ? " · " + sideOf(ex, i + 1).toLowerCase() : ""} · ${timed ? dur(x.reps) + (x.kg ? " +" + L.fmtKg(x.kg) + " " + L.unitOf(ex) : "") : (x.kg ? L.fmtKg(x.kg) + " " + L.unitOf(ex) : "BW") + " × " + x.reps + (ex.repUnit ? " " + ex.repUnit : "")}${canEditTime(item.ex) ? ' <span class="small">✎ edit</span>' : ""}</div>`).join("");
+  const tm = ex.tour && s && s.entries[item.ex] && s.entries[item.ex].machine;
+  const logged = ex.tour ? st.sets.map((x) => `<div class="logged">[x] ${L.hm(x.reps)}${tm && tm.dist ? ` · ${esc(tm.dist)} km` : ""}${tm && tm.pack ? ` · pack ${esc(tm.pack)} kg` : ""}${tm && tm.hr ? ` · avg HR ${esc(tm.hr)}` : ""}</div>`).join("") : st.sets.map((x, i) => `<div class="logged${canEditTime(item.ex) ? " tedit" : ""}"${canEditTime(item.ex) ? ` data-act="edittime" data-ex="${item.ex}" data-v="${i}"` : ""}>[x] Set ${L.setNoOf(ex, i + 1)}${L.grp(ex) > 1 ? " · " + sideOf(ex, i + 1).toLowerCase() : ""} · ${timed ? dur(x.reps) + (x.kg ? " +" + L.fmtKg(x.kg) + " " + L.unitOf(ex) : "") : (x.kg ? L.fmtKg(x.kg) + " " + L.unitOf(ex) : "BW") + " × " + x.reps + (ex.repUnit ? " " + ex.repUnit : "")}${canEditTime(item.ex) ? ' <span class="small">✎ edit</span>' : ""}</div>`).join("");
 
   const stepper = (field, label, val, color) => `
     <div class="stepper"><div class="sr">
@@ -417,14 +440,14 @@ function detail() {
 
   const top = `
     <div class="panel">
-      ${exhead(esc(ex.name), st.status === "skipped" ? "skipped" : finished ? "done" : `Set ${L.setNoOf(ex, setNo)} of ${L.setsOf(ex, item)}${sideOf(ex, setNo) ? " · " + sideOf(ex, setNo).toLowerCase() : ""}`, finished ? "" : planHtml(ex, item))}
+      ${exhead(esc(ex.name), st.status === "skipped" ? "skipped" : finished ? "done" : ex.tour ? "" : `Set ${L.setNoOf(ex, setNo)} of ${L.setsOf(ex, item)}${sideOf(ex, setNo) ? " · " + sideOf(ex, setNo).toLowerCase() : ""}`, finished ? "" : planHtml(ex, item))}
       <div class="detail">
-        ${finished ? `<div class="logrow">${st.status === "done" ? `<button class="btn" data-act="plusset">+ Set <span class="of">(one more today)</span></button>` : ""}<button class="btn undo" data-act="undo">Undo last</button></div>` : `
+        ${ex.tour && st.status !== "skipped" ? `<div class="logrow"><button class="btn primary log" data-act="logtour">${finished ? "Change…" : "Log time and distance…"}</button>${finished ? `<button class="btn undo" data-act="undo">Undo</button>` : ""}</div>` : finished ? `<div class="logrow">${st.status === "done" ? `<button class="btn" data-act="plusset">+ Set <span class="of">(one more today)</span></button>` : ""}<button class="btn undo" data-act="undo">Undo last</button></div>` : `
           <div class="steppers">
             ${timed && (!ex.fixed || ex.noKg) ? "" : stepper("kg", "weight", kgVal, "var(--blue)")}
             ${stepper("reps", timed ? "seconds" : L.repCap(ex).toLowerCase(), repVal, "var(--green)")}
           </div>
-          <div class="logrow">${timed
+          <div class="logrow">${timed && !isPast()
             ? `<button class="btn primary log" data-act="liveopen">${liveLabel(ex, item, setNo)}</button><button class="btn undo" data-act="log">${L.grp(ex) > 1 ? (setNo % L.grp(ex) === 0 ? "Log set" : "Log " + esc(sideOf(ex, setNo).split(" ")[0].toLowerCase())) : "Log"}</button>`
             : `<button class="btn primary log" data-act="log">${L.grp(ex) > 1 ? `Log ${setNo % 2 ? "left" : "right"} · set ${L.setNoOf(ex, setNo)}` : `Log set ${setNo}`} <span class="of">(of ${L.setsOf(ex, item)})</span> · ${planText(pl)}</button>`}
           ${st.sets.length ? `<button class="btn undo" data-act="undo">Undo</button>` : ""}</div>`}
@@ -434,8 +457,8 @@ function detail() {
     <div class="panel">
       <div class="detail">
         <div class="dhead">
-          <button class="img gwrap" data-act="guide" aria-label="Open position guide"><span class="ph">IMG<br>guide</span><img class="gimg" src="img/${baseId(item.ex)}-1.webp" alt="" hidden></button>
-          <div class="dinfo"><div class="tgt">${esc(tgt)}</div><div class="last">${esc(L.lastText(ex))}</div><div class="cue">${esc(ex.cue)}</div></div>
+          <button class="img gwrap" ${ex.tour ? "hidden" : ""} data-act="guide" aria-label="Open position guide"><span class="ph">IMG<br>guide</span><img class="gimg" src="img/${baseId(item.ex)}-1.webp" alt="" hidden></button>
+          <div class="dinfo"><div class="tgt">${esc(tgt)}</div><div class="last">${ex.tour ? "" : esc(L.lastText(ex))}</div><div class="cue">${esc(ex.cue)}</div></div>
         </div>
         ${logged}
         ${isMachine(item.ex) ? machWrap(item.ex, machinePanel(item.ex, s) + (isInterval(item.ex) ? st.sets.map((_, i) => intervalBox(item.ex, i)).join("") : ""), s) : ""}
@@ -465,7 +488,7 @@ function programList() {
         <span class="pbtns">${on ? "" : `<button class="btn" data-act="progswitch" data-v="${id}">Switch to</button>`}<button class="btn" data-act="progmenu" data-v="${id}" aria-label="More for ${esc(p.name)}">…</button></span></div>`;
     }).join("")}
     <div class="frow"><label for="progrest">Rest between exercises, this program (s)</label><input id="progrest" type="number" inputmode="numeric" value="${L.restBetween(db)}" placeholder="${db.settings.restSec}"></div>
-    <label class="chk"><input type="checkbox" id="progwarm" ${noWarm() ? "" : "checked"}> Warm-up row in this program</label>
+    <label class="chk"><input type="checkbox" id="progwarm" ${noWarmProg() ? "" : "checked"}> Warm-up row in this program</label>
     <p class="small">Exercises, weights and history are shared by all programs. Each program keeps its own place in the rotation. Below: the workouts of the active program.</p>
   </div></div>`;
 }
@@ -524,7 +547,7 @@ function ptTgt(item) {
 const ex0 = (item) => db.exercises[item.ex];
 function ptTarget(id) {
   const n = Sync.nextTargets(), t = n && n.targets && n.targets[id], ex = db.exercises[id];
-  if (!t) return null;
+  if (!t || isFree()) return null; // a free workout has no plan, so no PT target
   const last = ex && ex.last && !ex.last.baseline && ex.last.date ? ex.last.date.slice(0, 10) : "";
   return !last || last <= t.setOn ? t : null;
 }
@@ -610,7 +633,7 @@ function recentHtml() {
   const last = L.finishedSessions(db, true).slice(-3).reverse();
   if (!last.length) return `<p class="small">None yet.</p>`;
   const f = (iso) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).replace(",", "");
-  return `<div class="recent">${last.map((s) => `<div><span class="rd">${esc(f(s.startedAt))}</span> · <b>${(L.programOf(db, s) || {}).code || ""} ${s.workout}</b> · ${esc(L.programOf(db, s) && L.programOf(db, s).workouts[s.workout] ? L.programOf(db, s).workouts[s.workout].name : "")}</div>`).join("")}</div>`;
+  return `<div class="recent">${last.map((s) => `<div><span class="rd">${esc(f(s.startedAt))}</span> · ${s.free ? `<b>Free</b>${s.name ? " · " + esc(s.name) : ""}</div>` : `<b>${(L.programOf(db, s) || {}).code || ""} ${s.workout}</b> · ${esc(L.programOf(db, s) && L.programOf(db, s).workouts[s.workout] ? L.programOf(db, s).workouts[s.workout].name : "")}</div>`}`).join("")}</div>`;
 }
 
 function syncPanel() {
@@ -698,7 +721,7 @@ function saveLive() {
 function restoreLive() {
   let v = null; try { v = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {}
   const s = L.openSession(db);
-  if (!v || !s || s.id !== v.sid || (s.program || db.activeProgram) !== db.activeProgram || !db.exercises[v.ex]) { try { localStorage.removeItem(LIVEKEY); } catch (e) {} return; }
+  if (!v || !s || s.id !== v.sid || (!s.free && (s.program || db.activeProgram) !== db.activeProgram) || !db.exercises[v.ex]) { try { localStorage.removeItem(LIVEKEY); } catch (e) {} return; }
   ui.letter = v.letter || s.workout; setActive(v.ex);
   delete v.sid; delete v.letter; ui.live = v; wake(true);
 }
@@ -871,7 +894,38 @@ const act = {
     const next = r.p.next && session() && L.itemState(session(), items().find((i) => i.ex === r.p.next)).status === "todo" ? r.p.next : firstOpenItem()?.ex;
     // a finished cardio exercise stays on screen with its machine box open, to type in the screen numbers
     if (next && next !== item.ex && !(r.done && isMachine(item.ex))) setActive(next);
-    if (r.p.sec) startRest(r.p.sec); else { ui.restEnd = null; tick(); }
+    if (r.p.sec && !isPast()) startRest(r.p.sec); else { ui.restEnd = null; tick(); }
+  },
+  free: async () => {
+    const open = L.openSession(db);
+    if (open && open.free) { ui.letter = L.FREE; setActive(null); return; }
+    const r = await ask({ title: "Free workout", msg: "A one-off outside your program: a cottage session, an ice day, a long walk.",
+      fields: [{ id: "name", label: "Name", value: "", ph: "optional, e.g. Cottage" }, { id: "date", label: "Date", type: "date", value: L.today(), max: L.today() }, { id: "past", check: true, label: "Already done (log it without timers)" }], ok: "Start",
+      validate: (x) => (!/^\d{4}-\d\d-\d\d$/.test(x.date) ? "Pick a date." : x.date > L.today() ? "The date can't be in the future." : null) });
+    if (!r) return "norender";
+    const o = L.openSession(db);
+    if (o && Object.values(o.entries).some((e) => e.sets.length)) {
+      if (!(await cConfirm(`${wlabel(o)} is unfinished. Finish it and start the free workout?`, "Finish it", "Unfinished workout"))) return "norender";
+      L.finishSession(db, o);
+    } else if (o) delete db.sessions[o.id];
+    L.newFree(db, { name: r.name.trim(), date: r.date, past: r.past }); persist();
+    ui.letter = L.FREE; ui.short = false; ui.restEnd = null; setActive(null);
+    act.addtoday();
+  },
+  freecancel: () => { const s = session(); if (s && s.free && !Object.values(s.entries).some((e) => e.sets.length)) { delete db.sessions[s.id]; persist(); } pickLetter(); setActive(null); },
+  logtour: async () => {
+    const id = ui.active, s0 = session(), e0 = s0 && s0.entries[id], m = (e0 && e0.machine) || {}, t0 = e0 && e0.sets[0] ? e0.sets[0].reps : 0;
+    const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return v.trim() === "" ? null : Number.isFinite(n) && n >= 0 ? n : NaN; };
+    const r = await ask({ title: db.exercises[id].name, msg: "Time as hours and minutes: 2,30 or 2:30. A plain number is minutes.",
+      fields: [{ id: "t", label: "Time", value: t0 ? `${Math.floor(t0 / 3600)}:${String(Math.round((t0 % 3600) / 60)).padStart(2, "0")}` : "", unit: "h,mm", inputmode: "decimal" },
+        { id: "dist", label: "Distance", value: m.dist || "", unit: "km", inputmode: "decimal" }, { id: "pack", label: "Pack", value: m.pack || "", unit: "kg", inputmode: "decimal" }, { id: "hr", label: "Avg HR", value: m.hr || "", unit: "bpm", inputmode: "numeric" }],
+      validate: (x) => (!parseHm(x.t) ? "Type a time like 2,30 (2 h 30 min) or 45 (minutes)." : [x.dist, x.pack, x.hr].some((v) => Number.isNaN(num(v))) ? "Distance, pack and heart rate must be numbers, or empty." : null) });
+    if (!r) return "norender";
+    const s = ensureSession(); if (!s) return;
+    const e = L.entryFor(s, id);
+    e.sets = [{ kg: null, reps: parseHm(r.t) }]; e.status = "done";
+    e.machine = Object.fromEntries(["dist", "pack", "hr"].map((k) => [k, num(r[k])]).filter(([, v]) => v).map(([k, v]) => [k, String(v)]));
+    persist();
   },
   edittime: async (v, el) => {
     const id = el.dataset.ex, i = +v, s = session(), e = s && s.entries[id], x = e && e.sets[i]; if (!x) return "norender";
@@ -899,6 +953,10 @@ const act = {
     if (!ui.active || ui.active === WARM) return "norender";
     const s = ensureSession(); if (!s) return;
     const early = stopEarly();
+    if (s.free && !early) { // nothing logged: take it out again (a free workout has no plan to skip)
+      if (s.entries[ui.active] && s.entries[ui.active].sets.length) return "norender";
+      s.extra = (s.extra || []).filter((i) => i.ex !== ui.active); delete s.entries[ui.active]; persist(); setActive(null); return;
+    }
     const e = L.entryFor(s, ui.active); e.status = early ? "done" : "skipped"; ui.mopen[ui.active] = false; persist();
     const n = firstOpenItem(); setActive(n ? n.ex : ui.active);
   },
@@ -950,9 +1008,10 @@ const act = {
     }
     let ref = null;
     for (const x of Object.values(db.workouts)) { const f = x.items.find((i) => i.ex === id); if (f) { ref = f; break; } }
-    const min = ref ? ref.min : e.type === "timed" ? 20 : e.type === "bodyweight" ? 10 : 8;
-    const max = ref ? ref.max : e.type === "timed" ? min : e.type === "bodyweight" ? 12 : 10;
-    (s.extra = s.extra || []).push({ ex: id, sets: ref ? ref.sets : 3, min, max, today: true });
+    let min = ref ? ref.min : e.type === "timed" ? 20 : e.type === "bodyweight" ? 10 : 8;
+    let max = ref ? ref.max : e.type === "timed" ? min : e.type === "bodyweight" ? 12 : 10;
+    if (s.free && e.type === "timed" && e.fixed && e.last && e.last.top) min = max = e.last.top; // free: start from what you held last time
+    (s.extra = s.extra || []).push({ ex: id, sets: e.tour ? 1 : ref ? ref.sets : 3 * L.grp(e), min, max, ...(s.free ? {} : { today: true }) });
     persist(); setActive(id); ui.dialog = null;
   },
   guide: () => {
@@ -1101,7 +1160,7 @@ const act = {
   autoup: (v) => { db.settings.autoUp = v === "on"; ui.draft = null; persist(); },
   progswitch: (v) => {
     const open = L.openSession(db);
-    if (open && Object.values(open.entries).some((e) => e.sets.length)) { cAlert(`Workout ${open.workout} is still open. Finish it first, then switch.`); return "norender"; }
+    if (open && Object.values(open.entries).some((e) => e.sets.length)) { cAlert(`${wlabel(open)} is still open. Finish it first, then switch.`); return "norender"; }
     if (open) delete db.sessions[open.id];
     db.activeProgram = v; db.workouts = db.programs[v].workouts;
     persist(); ui.letter = L.nextLetter(db); setActive(null); ui.restEnd = null;
@@ -1242,15 +1301,17 @@ const act = {
     const st = items().map((it) => L.itemState(s, it).status);
     const done = st.filter((x) => x === "done").length, skipped = st.filter((x) => x === "skipped").length, open = st.length - done - skipped;
     const parts = [`${done} of ${st.length} exercises done`]; if (skipped) parts.push(`${skipped} skipped`); if (open) parts.push(`${open} not done`);
-    ui.dialog = { title: `Finish workout ${ui.letter}?`, ok: false, body: `<p>${parts.join(", ")}.</p>
-      <p class="small">Your results are saved and become the starting point for next time.</p>
+    ui.dialog = { title: isFree() ? "Finish free workout?" : `Finish workout ${ui.letter}?`, ok: false, body: `<p>${parts.join(", ")}.</p>
+      <p class="small">${isFree() ? "Saved for you and the PT. Your program and its weights stay as they are." : "Your results are saved and become the starting point for next time."}</p>
       <button class="btn primary wide" data-act="finishnow">Finish workout</button><button class="btn wide" data-act="close">Keep going</button>` };
   },
   finishnow: () => {
     const s = session(); if (!s) { ui.dialog = null; return; }
-    L.finishSession(db, s); persist(); Sync.flush(db);
-    ui.letter = L.nextLetter(db); setActive(null); ui.restEnd = null;
-    ui.dialog = { title: "Workout logged", body: `<p>Nice. Next time: workout ${ui.letter} · ${esc(workout().name)}.</p>`, ok: true };
+    L.finishSession(db, s);
+    if (s.free && !Object.keys(s.entries).length) delete db.sessions[s.id]; // nothing was logged
+    persist(); Sync.flush(db);
+    ui.letter = L.nextLetter(db); ui.short = shortToday(); setActive(null); ui.restEnd = null;
+    ui.dialog = { title: s.free ? "Free workout logged" : "Workout logged", body: `<p>${s.free ? "Your program is where you left it. Next:" : "Nice. Next time:"} workout ${ui.letter} · ${esc(workout().name)}.</p>`, ok: true };
   },
   export: () => {
     const blob = new Blob([exportJson(db)], { type: "application/json" });

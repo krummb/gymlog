@@ -600,6 +600,24 @@ export const GUIDES = {
   ],
   "mistakes": "drifting into moderate effort; going harder each session to beat the last; skipping it because it feels too easy"
  },
+ "skating_tour": {
+  "cue": "Log the time, distance and pack weight afterwards. Eat and drink every 30-45 min on tours longer than 2 h.",
+  "steps": [
+   "Build tour length gradually, about 20-30 min more per tour while it feels good.",
+   "On tours longer than 2 h, eat and drink every 30-45 min.",
+   "Use the poles, but skate some easy stretches without leaning on them.",
+   "A long ice day counts as a hard leg session: after more than 2 h, the next gym session is S1 or S3."
+  ],
+  "mistakes": "a high, top-heavy pack; going much longer than last time"
+ },
+ "hike": {
+  "cue": "Long and easy, with the touring pack if you like. Log the time, distance and pack weight afterwards.",
+  "steps": [
+   "Walk 60-120 min at a pace where you can talk in full sentences.",
+   "Pack snug and light: heaviest items low and close to your back, hip belt taking the weight."
+  ],
+  "mistakes": "a pack riding high on the shoulders; a loose hip belt"
+ },
  "backpack_walk": {
   "cue": "Treadmill at 6-10 % incline with your touring pack. Pack snug, hip belt tight, heaviest items low and close to your back.",
   "steps": [

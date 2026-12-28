@@ -107,6 +107,7 @@ export function target(db, item) {
 
 export function targetText(db, item, t0) {
   const ex = db.exercises[item.ex];
+  if (ex.tour) return "time + distance";
   const t = t0 || target(db, item);
   if (ex.type === "timed") return `${setsOf(ex, item)} × ${t.reps >= 120 ? Math.floor(t.reps / 60) + ":" + String(t.reps % 60).padStart(2, "0") : t.reps + " s"}${ex.fixed && t.kg ? " +" + fmtKg(t.kg) + "kg" : ""}`;
   const range = `${setsOf(ex, item)} × ${rangeText(ex, item, true)}`;
@@ -115,9 +116,12 @@ export function targetText(db, item, t0) {
   return `${fmtKg(t.kg)} ${unitOf(ex)} · ${range}`;
 }
 
+// 9000 -> "2 h 30 min" (skating tours, hikes: exercise.tour, logged afterwards as time + distance)
+export const hm = (sec) => { const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`; };
 // "64 kg × 12, 12" when every set used the same weight, "55×12 · 64×12" when the weight changed between sets
 export function setsSummary(ex, sets, withUnit = true) {
   const u = withUnit ? " " + unitOf(ex) : "";
+  if (ex.tour) return sets.map((x) => hm(x.reps)).join(", ");
   if (ex.type === "timed") {
     const g = grp(ex), ch = [];
     for (let i = 0; i < sets.length; i += g) ch.push(sets.slice(i, i + g).map((x) => x.reps).join("/"));
@@ -147,6 +151,17 @@ export function lastText(ex) {
 export function newSession(db, letter) {
   const id = new Date().toISOString();
   const s = { id, program: db.activeProgram, workout: letter, startedAt: id, finishedAt: null, warmup: false, warmStart: null, warmAt: null, warmSec: 0, entries: {} };
+  db.sessions[id] = s;
+  return s;
+}
+
+// Free workout (0.37.0): a one-off outside every program. program "free" keeps it out of the rotation, the round and the counts;
+// all exercises are session.extra. past = logged afterwards (own date, no timers). It never changes exercise.last.
+export const FREE = "F";
+export function newFree(db, { name = "", date = today(), past = false } = {}) {
+  const id = new Date().toISOString(), now = date === today();
+  const s = { id, free: true, program: "free", workout: FREE, name, startedAt: now ? id : new Date(date + "T12:00:00").toISOString(), finishedAt: null, warmup: false, warmStart: null, warmAt: null, warmSec: 0, entries: {}, extra: [] };
+  if (past || !now) s.past = true;
   db.sessions[id] = s;
   return s;
 }
@@ -195,7 +210,11 @@ export const lastSet = (s) => ({ kg: s.kg, reps: s.reps, ...(s.side ? { side: s.
 
 // Close the session: copy each exercise's result to exercise.last
 export function finishSession(db, session) {
-  session.finishedAt = new Date().toISOString();
+  session.finishedAt = session.past ? session.startedAt : new Date().toISOString();
+  if (session.free) { // only what was done stays in the log
+    for (const [id, e] of Object.entries(session.entries)) if (!e.sets.length && !e.note) delete session.entries[id];
+    return;
+  }
   const p = db.programs && db.programs[session.program];
   const w = (p ? p.workouts : db.workouts)[session.workout];
   for (const item of sessionItems(w, session)) {
