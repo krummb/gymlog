@@ -486,7 +486,7 @@ export const GUIDES = {
   "mistakes": "hips sagging; rolling forward; pain on the inside of the knee (move the bench contact higher up the thigh). Stop at any sharp groin pain"
  },
  "copenhagen_long": {
-  "cue": "Same as the short lever, but with the top ankle and foot on the bench. Start only once the short lever is easy for 30 s. (Per side.)",
+  "cue": "Inside of the top ankle on a bench, top leg straight, bottom leg hanging free. Lift the hips until the body is one straight line. (Per side.)",
   "steps": [
    "Set up as for the short lever, but place the inside of your top ankle on the bench.",
    "Lift your hips until your body is straight from head to foot.",

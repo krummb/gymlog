@@ -327,6 +327,14 @@ function migrate(db) {
     if (X.pallof_press) X.pallof_press.cue = GUIDES.pallof_press.cue;
     db.progRev = Math.max(db.progRev || 0, 21);
   }
+  if ((db.progRev || 0) < 22) {
+    // 22 (2026-12-28, skating chat): Trap Bar Deadlift replaces BB Deadlift in SK4 S2 (BB keeps its history); new Copenhagen Long Lever cue
+    const w = db.programs.sk4 && db.programs.sk4.workouts.B;
+    if (w && db.exercises.trap_bar_deadlift) for (const l of [w.items, w.short]) if (l && !l.some((i) => i.ex === "trap_bar_deadlift"))
+      for (const i of l) if (i.ex === "deadlift") i.ex = "trap_bar_deadlift";
+    if (db.exercises.copenhagen_long) db.exercises.copenhagen_long.cue = GUIDES.copenhagen_long.cue;
+    db.progRev = Math.max(db.progRev || 0, 22);
+  }
   linkActive(db);
   return db;
 }
