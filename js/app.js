@@ -458,7 +458,7 @@ function detail() {
       <div class="detail">
         <div class="dhead">
           <button class="img gwrap" ${ex.tour ? "hidden" : ""} data-act="guide" aria-label="Open position guide"><span class="ph">IMG<br>guide</span><img class="gimg" src="img/${baseId(item.ex)}-1.webp" alt="" hidden></button>
-          <div class="dinfo"><div class="tgt">${esc(tgt)}</div><div class="last">${ex.tour ? "" : esc(L.lastText(ex))}</div><div class="cue">${esc(ex.cue)}</div></div>
+          <div class="dinfo"><div class="tgt">${esc(tgt)}</div><div class="last">${ex.tour ? "" : item.prev ? `Last free, ${esc(fmtDay(item.prev.date))}: ${esc(L.setsSummary(ex, item.prev.sets))}` : esc(L.lastText(ex))}</div><div class="cue">${esc(ex.cue)}</div></div>
         </div>
         ${logged}
         ${isMachine(item.ex) ? machWrap(item.ex, machinePanel(item.ex, s) + (isInterval(item.ex) ? st.sets.map((_, i) => intervalBox(item.ex, i)).join("") : ""), s) : ""}
@@ -537,6 +537,10 @@ function ptParse(item) {
 }
 const ptItem = (item) => { const p = ptParse(item); return p && !p.timed ? { ...item, min: p.lo, max: p.hi } : item; };
 function ptTgt(item) {
+  if (item.prev && item.prev.sets.length) { // repeated free workout: start from what was done then
+    const p = item.prev.sets, t = L.target(db, item);
+    return { ...t, kg: p[p.length - 1].kg, reps: ex0(item).type === "timed" ? Math.max(...p.map((x) => x.reps)) : p[0].reps, first: false, up: false };
+  }
   const p = ptParse(item), t = L.target(db, ptItem(item));
   if (!p) return t;
   t.up = false; t.first = false; t.pt = true;
@@ -853,6 +857,25 @@ function tick() {
   if (ui.restEnd || ui.overUntil > now || warming) timerId = setTimeout(tick, 250);
 }
 
+// Start a free workout; from = an earlier one whose exercises and weights to start from
+async function startFree(from) {
+  if (ui.dialog === null) render(); // close the list before the question opens
+  const r = await ask({ title: from ? "Do it again" : "Free workout", msg: from ? "Same exercises, starting from what you did then. You can add or remove some." : "A one-off outside your program: a cottage session, an ice day, a long walk.",
+    fields: [{ id: "name", label: "Name", value: from ? from.name || "" : "", ph: "optional, e.g. Cottage" }, { id: "date", label: "Date", type: "date", value: L.today(), max: L.today() }, { id: "past", check: true, label: "Already done (log it without timers)" }], ok: "Start",
+    validate: (x) => (!/^\d{4}-\d\d-\d\d$/.test(x.date) ? "Pick a date." : x.date > L.today() ? "The date can't be in the future." : null) });
+  if (!r) return "norender";
+  const o = L.openSession(db);
+  if (o && Object.values(o.entries).some((e) => e.sets.length)) {
+    if (!(await cConfirm(`${wlabel(o)} is unfinished. Finish it and start the free workout?`, "Finish it", "Unfinished workout"))) return "norender";
+    L.finishSession(db, o);
+  } else if (o) delete db.sessions[o.id];
+  const s = L.newFree(db, { name: r.name.trim(), date: r.date, past: r.past });
+  if (from) s.extra = L.repeatFree(db, from);
+  persist();
+  ui.letter = L.FREE; ui.short = false; ui.restEnd = null; setActive(null);
+  if (!from) act.addtoday();
+}
+
 // ---------- actions ----------
 const act = {
   screen: (v) => { ui.screen = v; },
@@ -896,22 +919,29 @@ const act = {
     if (next && next !== item.ex && !(r.done && isMachine(item.ex))) setActive(next);
     if (r.p.sec && !isPast()) startRest(r.p.sec); else { ui.restEnd = null; tick(); }
   },
-  free: async () => {
+  free: () => {
     const open = L.openSession(db);
     if (open && open.free) { ui.letter = L.FREE; setActive(null); return; }
-    const r = await ask({ title: "Free workout", msg: "A one-off outside your program: a cottage session, an ice day, a long walk.",
-      fields: [{ id: "name", label: "Name", value: "", ph: "optional, e.g. Cottage" }, { id: "date", label: "Date", type: "date", value: L.today(), max: L.today() }, { id: "past", check: true, label: "Already done (log it without timers)" }], ok: "Start",
-      validate: (x) => (!/^\d{4}-\d\d-\d\d$/.test(x.date) ? "Pick a date." : x.date > L.today() ? "The date can't be in the future." : null) });
-    if (!r) return "norender";
-    const o = L.openSession(db);
-    if (o && Object.values(o.entries).some((e) => e.sets.length)) {
-      if (!(await cConfirm(`${wlabel(o)} is unfinished. Finish it and start the free workout?`, "Finish it", "Unfinished workout"))) return "norender";
-      L.finishSession(db, o);
-    } else if (o) delete db.sessions[o.id];
-    L.newFree(db, { name: r.name.trim(), date: r.date, past: r.past }); persist();
-    ui.letter = L.FREE; ui.short = false; ui.restEnd = null; setActive(null);
-    act.addtoday();
+    const rec = L.recentFree(db);
+    if (!rec.length) return startFree();
+    ui.dialog = { title: "Free workout", ok: false, body: `<button class="btn primary wide" data-act="freenew">+ New free workout…</button>
+      <div class="setlabel">Recent</div>
+      ${rec.map((s) => `<button class="btn wide frec" data-act="freeshow" data-v="${esc(s.id)}"><span class="fr1"><b>${esc(freeName(s))}</b><i>${esc(fmtDay(s.startedAt))}</i></span><small>${esc(Object.keys(s.entries).map((id) => (db.exercises[id] || {}).name).filter(Boolean).join(", "))}</small></button>`).join("")}
+      <p class="small">Tap one to see what you did, or to do it again.</p>` };
   },
+  freenew: () => { ui.dialog = null; return startFree(); },
+  freeshow: (id) => {
+    const s = db.sessions[id]; if (!s) return;
+    const rows = Object.entries(s.entries).filter(([k]) => db.exercises[k]).map(([k, e]) => {
+      const ex = db.exercises[k], m = ex.tour && e.machine;
+      const x = e.sets.length ? L.setsSummary(ex, e.sets) + (m ? [m.dist && ` · ${m.dist} km`, m.pack && ` · pack ${m.pack} kg`, m.hr && ` · avg HR ${m.hr}`].filter(Boolean).join("") : "") : "–";
+      return `<div class="frow1"><b>${esc(ex.name)}</b><span>${esc(x)}</span>${e.note ? `<i>${esc(e.note)}</i>` : ""}</div>`;
+    }).join("");
+    ui.dialog = { title: `${freeName(s)} · ${fmtDay(s.startedAt)}`, ok: false, body: `${rows}
+      ${L.repeatFree(db, s).length ? `<button class="btn primary wide" data-act="freeagain" data-v="${esc(id)}">Do it again…</button>` : ""}
+      <button class="btn wide" data-act="free">Back to the list</button>` };
+  },
+  freeagain: (id) => { ui.dialog = null; return startFree(db.sessions[id]); },
   freecancel: () => { const s = session(); if (s && s.free && !Object.values(s.entries).some((e) => e.sets.length)) { delete db.sessions[s.id]; persist(); } pickLetter(); setActive(null); },
   logtour: async () => {
     const id = ui.active, s0 = session(), e0 = s0 && s0.entries[id], m = (e0 && e0.machine) || {}, t0 = e0 && e0.sets[0] ? e0.sets[0].reps : 0;
@@ -1010,7 +1040,7 @@ const act = {
     for (const x of Object.values(db.workouts)) { const f = x.items.find((i) => i.ex === id); if (f) { ref = f; break; } }
     let min = ref ? ref.min : e.type === "timed" ? 20 : e.type === "bodyweight" ? 10 : 8;
     let max = ref ? ref.max : e.type === "timed" ? min : e.type === "bodyweight" ? 12 : 10;
-    if (s.free && e.type === "timed" && e.fixed && e.last && e.last.top) min = max = e.last.top; // free: start from what you held last time
+    if (s.free && e.type === "timed" && e.fixed && !CARDIO.includes(id) && e.last && e.last.top) min = max = e.last.top; // free: start from what you held last time
     (s.extra = s.extra || []).push({ ex: id, sets: e.tour ? 1 : ref ? ref.sets : 3 * L.grp(e), min, max, ...(s.free ? {} : { today: true }) });
     persist(); setActive(id); ui.dialog = null;
   },

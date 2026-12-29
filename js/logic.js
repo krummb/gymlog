@@ -166,6 +166,19 @@ export function newFree(db, { name = "", date = today(), past = false } = {}) {
   return s;
 }
 
+// Finished free workouts, newest first
+export const recentFree = (db, n = 8) => Object.values(db.sessions).filter((s) => s.free && s.finishedAt).sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id.localeCompare(a.id)).slice(0, n);
+// The exercises of an earlier free workout as items for a new one: same sets, starting from what was done then (item.prev)
+export function repeatFree(db, s) {
+  const plan = new Map((s.extra || []).map((i) => [i.ex, i]));
+  return [...new Set([...plan.keys(), ...Object.keys(s.entries)])].filter((id) => db.exercises[id] && s.entries[id] && s.entries[id].sets.length).map((id) => {
+    const ex = db.exercises[id], sets = s.entries[id].sets.map(lastSet), top = Math.max(...sets.map((x) => x.reps)), i = plan.get(id) || {};
+    if (ex.tour) return { ex: id, sets: 1, min: top, max: top };
+    const g = grp(ex), n = Math.ceil(sets.length / g) * g;
+    return { ex: id, sets: n, min: ex.type === "timed" ? top : i.min || top, max: ex.type === "timed" ? top : i.max || top, prev: { date: s.startedAt, sets } };
+  });
+}
+
 export function entryFor(session, exId) {
   if (!session.entries[exId]) session.entries[exId] = { status: "todo", sets: [] };
   return session.entries[exId];
