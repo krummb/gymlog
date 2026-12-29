@@ -37,7 +37,7 @@ function setsText(ex, sets) {
 }
 
 export function buildLog(db) {
-  const L = [`# GymLog results`, ``, `Generated ${new Date().toISOString()} · kg · weights for dumbbells are per hand · reps listed per set in order · per-leg/side exercises listed L, R in order (L/R labels where logged separately) · note: = the user's own remark on that exercise that day · Free workout = outside the program, does not move the S1-S4 order or the current weights`, ``];
+  const L = [`# GymLog results`, ``, `Generated ${new Date().toISOString()} · kg · weights for dumbbells are per hand · reps listed per set in order · per-leg/side exercises listed L, R in order (L/R labels where logged separately) · note: = the user's own remark on that exercise that day · Misc workout = outside the program, does not move the S1-S4 order or the current weights`, ``];
   if ((db.bodyLog || []).length) L.push(`## Body weight`, ``, ...db.bodyLog.slice().reverse().map((b) => `- ${b.date}: ${b.kg} kg`), ``);
   L.push(`## Current exercise weights`, ``);
   for (const e of Object.values(db.exercises)) {
@@ -51,7 +51,7 @@ export function buildLog(db) {
     const p = db.programs && db.programs[s.program];
     const w = s.free ? null : (p ? p.workouts : db.workouts)[s.workout];
     const mins = s.finishedAt ? Math.round((new Date(s.finishedAt) - new Date(s.startedAt)) / 60000) : null;
-    L.push(s.free ? `### ${fmtDate(s.startedAt)} · Free workout${s.name ? " · " + s.name : ""}${s.past ? " · logged afterwards" : Object.keys(s.entries).length && Object.keys(s.entries).every((i) => (db.exercises[i] || {}).tour) ? "" : mins != null ? ` · ${mins} min` : " · in progress / unfinished"}` : `### ${fmtDate(s.startedAt)} · ${p ? p.code + " · " : ""}Workout ${s.workout}${w ? " · " + w.name : ""}${s.short ? " · short version" : ""}${mins != null ? ` · ${mins} min` : " · in progress / unfinished"}`);
+    L.push(s.free ? `### ${fmtDate(s.startedAt)} · Misc workout${s.name ? " · " + s.name : ""}${s.past ? " · logged afterwards" : Object.keys(s.entries).length && Object.keys(s.entries).every((i) => (db.exercises[i] || {}).tour) ? "" : mins != null ? ` · ${mins} min` : " · in progress / unfinished"}` : `### ${fmtDate(s.startedAt)} · ${p ? p.code + " · " : ""}Workout ${s.workout}${w ? " · " + w.name : ""}${s.short ? " · short version" : ""}${mins != null ? ` · ${mins} min` : " · in progress / unfinished"}`);
     if (s.warmup) L.push(`- Warm-up: ${s.warmEx ? s.warmEx : s.warmup === true ? "done" : s.warmup}${s.warmSec ? ` (${Math.round(s.warmSec / 60)} min)` : ""}`);
     const order = w ? w.items.map((i) => i.ex).filter((id) => s.entries[id]) : [];
     for (const id of Object.keys(s.entries)) if (!order.includes(id)) order.push(id);

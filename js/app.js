@@ -43,8 +43,8 @@ function session() {
 // Free workout: letter "F", not part of any program; its exercises are all session.extra (see L.newFree)
 const isFree = () => ui.letter === L.FREE;
 const isPast = () => { const s = session(); return !!(s && s.past); };
-const freeName = (s) => (s && s.name) || "Free workout";
-const wlabel = (s) => (s.free ? "The free workout" : `Workout ${s.workout}`);
+const freeName = (s) => (s && s.name) || "Misc workout";
+const wlabel = (s) => (s.free ? "The misc workout" : `Workout ${s.workout}`);
 const fmtDay = (iso) => new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 const prog = () => db.programs[db.activeProgram];
 function workout() { return isFree() ? { name: freeName(session()), items: [] } : db.workouts[ui.letter]; }
@@ -136,7 +136,7 @@ function render() {
 // "GymLog\wo-A\Up-A_Push"
 function titleText() {
   if (ui.screen !== "today") return "GymLog\\" + { programs: "Programs", exercises: "Exercises", settings: "Settings" }[ui.screen];
-  if (isFree()) return `GymLog\\Free\\${workout().name.replace(/\s+/g, "-")}`;
+  if (isFree()) return `GymLog\\Misc\\${workout().name.replace(/\s+/g, "-")}`;
   const [a, ...b] = workout().name.split(/\s+-\s+/);
   return `GymLog\\${prog().code}\\wo-${ui.letter}\\${a.trim().replace(/\s+/g, "-")}${b.length ? "_" + b.join("_").trim().replace(/\s+/g, "-") : ""}`;
 }
@@ -159,7 +159,7 @@ function drivesBar() {
   }).join("");
 
   const free = open && open.free;
-  return `<div class="drives">${drives}<button class="drive dfree ${isFree() ? "sel" : ""}" data-act="free" aria-label="${free ? "Open free workout" : "Start a free workout"}"><span class="dn">${free ? "●" : "+"}<small>Free</small></span></button></div>`;
+  return `<div class="drives">${drives}<button class="drive dfree ${isFree() ? "sel" : ""}" data-act="free" aria-label="${free ? "Open misc workout" : "Start a misc workout"}"><span class="dn">${free ? "●" : "+"}<small>Misc</small></span></button></div>`;
 }
 
 const noWarm = () => isFree() || noWarmProg();
@@ -203,14 +203,14 @@ function today() {
 
   const allClosed = doneCount === its.length;
   const modeRow = s && !allClosed ? modeSwitch() : "";
-  const fin = allClosed || s ? `<button class="btn finish ${allClosed ? "primary" : ""}" data-act="finish">${isFree() ? "Finish free workout" : allClosed ? "Finish workout " + ui.letter : "Finish workout early"}</button>` : "";
+  const fin = allClosed || s ? `<button class="btn finish ${allClosed ? "primary" : ""}" data-act="finish">${isFree() ? "Finish misc workout" : allClosed ? "Finish workout " + ui.letter : "Finish workout early"}</button>` : "";
   const dt = ui.active === WARM ? warmDetail() : ui.active ? detail() : { top: "", info: "" };
   // Phone sits in a pouch, only the top ~4/7 of the screen is reachable: controls first, reading next, the list last.
   return `
     ${dt.top}
     ${allClosed ? fin : ""}
     ${dt.info}
-    <div class="pathbar">▾ <span>gym:\\${esc(w.name.replace(/\s+/g, ""))}\\*.*</span><span class="right">${isFree() ? `free · ${esc(fmtDay(s.startedAt))}` : `${isShort() ? '<b class="shorttag">short</b> · ' : ""}${L.sessionCountFor(db, ui.letter)} ${L.sessionCountFor(db, ui.letter) === 1 ? "session" : "sessions"} logged`}</span></div>
+    <div class="pathbar">▾ <span>gym:\\${esc(w.name.replace(/\s+/g, ""))}\\*.*</span><span class="right">${isFree() ? `misc · ${esc(fmtDay(s.startedAt))}` : `${isShort() ? '<b class="shorttag">short</b> · ' : ""}${L.sessionCountFor(db, ui.letter)} ${L.sessionCountFor(db, ui.letter) === 1 ? "session" : "sessions"} logged`}</span></div>
     <div class="panel">
       <div class="thead"><span></span><span>Name</span><span>Today</span></div>
       ${[...rows.filter((r) => !r.closed), ...rows.filter((r) => r.closed)].map((r, i) => r.html.replace("@ALT@", i % 2 ? "" : "alt")).join("")}
@@ -219,11 +219,11 @@ function today() {
     ${isFree() ? '<button class="btn finish" data-act="addtoday">+ Add exercise</button>' : ""}${allClosed ? "" : fin}${modeRow}`;
 }
 function freeEmpty(s) {
-  return `<div class="panel"><div class="pathbar">▾ <span>gym:\\${esc(freeName(s).replace(/\s+/g, ""))}\\*.*</span><span class="right">free · ${esc(fmtDay(s.startedAt))}</span></div>
+  return `<div class="panel"><div class="pathbar">▾ <span>gym:\\${esc(freeName(s).replace(/\s+/g, ""))}\\*.*</span><span class="right">misc · ${esc(fmtDay(s.startedAt))}</span></div>
     <div class="detail"><p>Nothing in this workout yet.</p>
       <button class="btn primary log" data-act="addtoday">+ Add exercise</button>
-      <button class="btn" data-act="freecancel">Cancel free workout</button>
-      <p class="small">A free workout is saved for you and the PT. It doesn't use up a workout of your program, and "Last" and the PT's targets stay as they are.</p></div></div>`;
+      <button class="btn" data-act="freecancel">Cancel misc workout</button>
+      <p class="small">A misc workout is saved for you and the PT. It doesn't use up a workout of your program, and "Last" and the PT's targets stay as they are.</p></div></div>`;
 }
 
 // "10 kg · aim 10 · range 8-10": what today's sets are aiming for, and the range they must stay inside
@@ -458,7 +458,7 @@ function detail() {
       <div class="detail">
         <div class="dhead">
           <button class="img gwrap" ${ex.tour ? "hidden" : ""} data-act="guide" aria-label="Open position guide"><span class="ph">IMG<br>guide</span><img class="gimg" src="img/${baseId(item.ex)}-1.webp" alt="" hidden></button>
-          <div class="dinfo"><div class="tgt">${esc(tgt)}</div><div class="last">${ex.tour ? "" : item.prev ? `Last free, ${esc(fmtDay(item.prev.date))}: ${esc(L.setsSummary(ex, item.prev.sets))}` : esc(L.lastText(ex))}</div><div class="cue">${esc(ex.cue)}</div></div>
+          <div class="dinfo"><div class="tgt">${esc(tgt)}</div><div class="last">${ex.tour ? "" : item.prev ? `Last misc, ${esc(fmtDay(item.prev.date))}: ${esc(L.setsSummary(ex, item.prev.sets))}` : esc(L.lastText(ex))}</div><div class="cue">${esc(ex.cue)}</div></div>
         </div>
         ${logged}
         ${isMachine(item.ex) ? machWrap(item.ex, machinePanel(item.ex, s) + (isInterval(item.ex) ? st.sets.map((_, i) => intervalBox(item.ex, i)).join("") : ""), s) : ""}
@@ -637,7 +637,7 @@ function recentHtml() {
   const last = L.finishedSessions(db, true).slice(-3).reverse();
   if (!last.length) return `<p class="small">None yet.</p>`;
   const f = (iso) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).replace(",", "");
-  return `<div class="recent">${last.map((s) => `<div><span class="rd">${esc(f(s.startedAt))}</span> · ${s.free ? `<b>Free</b>${s.name ? " · " + esc(s.name) : ""}</div>` : `<b>${(L.programOf(db, s) || {}).code || ""} ${s.workout}</b> · ${esc(L.programOf(db, s) && L.programOf(db, s).workouts[s.workout] ? L.programOf(db, s).workouts[s.workout].name : "")}</div>`}`).join("")}</div>`;
+  return `<div class="recent">${last.map((s) => `<div><span class="rd">${esc(f(s.startedAt))}</span> · ${s.free ? `<b>Misc</b>${s.name ? " · " + esc(s.name) : ""}</div>` : `<b>${(L.programOf(db, s) || {}).code || ""} ${s.workout}</b> · ${esc(L.programOf(db, s) && L.programOf(db, s).workouts[s.workout] ? L.programOf(db, s).workouts[s.workout].name : "")}</div>`}`).join("")}</div>`;
 }
 
 function syncPanel() {
@@ -857,16 +857,16 @@ function tick() {
   if (ui.restEnd || ui.overUntil > now || warming) timerId = setTimeout(tick, 250);
 }
 
-// Start a free workout; from = an earlier one whose exercises and weights to start from
+// Start a misc workout; from = an earlier one whose exercises and weights to start from
 async function startFree(from) {
   if (ui.dialog === null) render(); // close the list before the question opens
-  const r = await ask({ title: from ? "Do it again" : "Free workout", msg: from ? "Same exercises, starting from what you did then. You can add or remove some." : "A one-off outside your program: a cottage session, an ice day, a long walk.",
+  const r = await ask({ title: from ? "Do it again" : "Misc workout", msg: from ? "Same exercises, starting from what you did then. You can add or remove some." : "A one-off outside your program: a cottage session, an ice day, a long walk.",
     fields: [{ id: "name", label: "Name", value: from ? from.name || "" : "", ph: "optional, e.g. Cottage" }, { id: "date", label: "Date", type: "date", value: L.today(), max: L.today() }, { id: "past", check: true, label: "Already done (log it without timers)" }], ok: "Start",
     validate: (x) => (!/^\d{4}-\d\d-\d\d$/.test(x.date) ? "Pick a date." : x.date > L.today() ? "The date can't be in the future." : null) });
   if (!r) return "norender";
   const o = L.openSession(db);
   if (o && Object.values(o.entries).some((e) => e.sets.length)) {
-    if (!(await cConfirm(`${wlabel(o)} is unfinished. Finish it and start the free workout?`, "Finish it", "Unfinished workout"))) return "norender";
+    if (!(await cConfirm(`${wlabel(o)} is unfinished. Finish it and start the misc workout?`, "Finish it", "Unfinished workout"))) return "norender";
     L.finishSession(db, o);
   } else if (o) delete db.sessions[o.id];
   const s = L.newFree(db, { name: r.name.trim(), date: r.date, past: r.past });
@@ -924,7 +924,7 @@ const act = {
     if (open && open.free) { ui.letter = L.FREE; setActive(null); return; }
     const rec = L.recentFree(db);
     if (!rec.length) return startFree();
-    ui.dialog = { title: "Free workout", ok: false, body: `<button class="btn primary wide" data-act="freenew">+ New free workout…</button>
+    ui.dialog = { title: "Misc workout", ok: false, body: `<button class="btn primary wide" data-act="freenew">+ New misc workout…</button>
       <div class="setlabel">Recent</div>
       ${rec.map((s) => `<button class="btn wide frec" data-act="freeshow" data-v="${esc(s.id)}"><span class="fr1"><b>${esc(freeName(s))}</b><i>${esc(fmtDay(s.startedAt))}</i></span><small>${esc(Object.keys(s.entries).map((id) => (db.exercises[id] || {}).name).filter(Boolean).join(", "))}</small></button>`).join("")}
       <p class="small">Tap one to see what you did, or to do it again.</p>` };
@@ -1331,7 +1331,7 @@ const act = {
     const st = items().map((it) => L.itemState(s, it).status);
     const done = st.filter((x) => x === "done").length, skipped = st.filter((x) => x === "skipped").length, open = st.length - done - skipped;
     const parts = [`${done} of ${st.length} exercises done`]; if (skipped) parts.push(`${skipped} skipped`); if (open) parts.push(`${open} not done`);
-    ui.dialog = { title: isFree() ? "Finish free workout?" : `Finish workout ${ui.letter}?`, ok: false, body: `<p>${parts.join(", ")}.</p>
+    ui.dialog = { title: isFree() ? "Finish misc workout?" : `Finish workout ${ui.letter}?`, ok: false, body: `<p>${parts.join(", ")}.</p>
       <p class="small">${isFree() ? "Saved for you and the PT. Your program and its weights stay as they are." : "Your results are saved and become the starting point for next time."}</p>
       <button class="btn primary wide" data-act="finishnow">Finish workout</button><button class="btn wide" data-act="close">Keep going</button>` };
   },
@@ -1341,7 +1341,7 @@ const act = {
     if (s.free && !Object.keys(s.entries).length) delete db.sessions[s.id]; // nothing was logged
     persist(); Sync.flush(db);
     ui.letter = L.nextLetter(db); ui.short = shortToday(); setActive(null); ui.restEnd = null;
-    ui.dialog = { title: s.free ? "Free workout logged" : "Workout logged", body: `<p>${s.free ? "Your program is where you left it. Next:" : "Nice. Next time:"} workout ${ui.letter} · ${esc(workout().name)}.</p>`, ok: true };
+    ui.dialog = { title: s.free ? "Misc workout logged" : "Workout logged", body: `<p>${s.free ? "Your program is where you left it. Next:" : "Nice. Next time:"} workout ${ui.letter} · ${esc(workout().name)}.</p>`, ok: true };
   },
   export: () => {
     const blob = new Blob([exportJson(db)], { type: "application/json" });
