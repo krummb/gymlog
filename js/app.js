@@ -216,7 +216,7 @@ function today() {
       ${[...rows.filter((r) => !r.closed), ...rows.filter((r) => r.closed)].map((r, i) => r.html.replace("@ALT@", i % 2 ? "" : "alt")).join("")}
       <div class="status">${doneCount} / ${its.length} exercises done${s ? "" : " · not started"}</div>
     </div>
-    ${isFree() ? '<button class="btn finish" data-act="addtoday">+ Add exercise</button>' : ""}${allClosed ? "" : fin}${modeRow}`;
+    ${isFree() ? '<button class="btn finish" data-act="addtoday">+ Add exercise</button>' : ""}${allClosed ? "" : fin}${isFree() ? '<button class="btn finish" data-act="freecancel">Discard, don\'t save</button>' : ""}${modeRow}`;
 }
 function freeEmpty(s) {
   return `<div class="panel"><div class="pathbar">▾ <span>gym:\\${esc(freeName(s).replace(/\s+/g, ""))}\\*.*</span><span class="right">misc · ${esc(fmtDay(s.startedAt))}</span></div>
@@ -942,7 +942,13 @@ const act = {
       <button class="btn wide" data-act="free">Back to the list</button>` };
   },
   freeagain: (id) => { ui.dialog = null; return startFree(db.sessions[id]); },
-  freecancel: () => { const s = session(); if (s && s.free && !Object.values(s.entries).some((e) => e.sets.length)) { delete db.sessions[s.id]; persist(); } pickLetter(); setActive(null); },
+  freecancel: async () => { // leave a misc workout without saving it; asks only when something was logged
+    const s = session(); if (!s || !s.free) return;
+    const n = Object.values(s.entries).reduce((k, e) => k + e.sets.length, 0), other = Object.values(s.entries).some((e) => e.note || (e.machine && Object.keys(e.machine).length));
+    if ((n || other) && !(await cConfirm(`${n ? `${n} logged set${n === 1 ? "" : "s"}` : "What you typed"} will be deleted. This can't be undone.`, "Discard", `Discard ${freeName(s)}?`, true))) return "norender";
+    delete db.sessions[s.id]; persist();
+    ui.restEnd = null; ui.draft = null; pickLetter(); setActive(null);
+  },
   logtour: async () => {
     const id = ui.active, s0 = session(), e0 = s0 && s0.entries[id], m = (e0 && e0.machine) || {}, t0 = e0 && e0.sets[0] ? e0.sets[0].reps : 0;
     const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return v.trim() === "" ? null : Number.isFinite(n) && n >= 0 ? n : NaN; };
