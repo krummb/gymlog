@@ -84,7 +84,7 @@ def incp(e):
     a=dict(hip=h,up=up,fwd=fw,legs={k:((.45,.076,q*.235),(1,1,0),(1,0,q*.25)) for k,q in LR},arms={k:((0,0,0),(.35,-1,q*.75),U,(1,0,0),1) for k,q in LR},look=v(-.80,.60,0));cs={}
     for k,q in LR:
         if e:cs[k]=togrip(a,k,lambda y,q=q:(sh[0]-.0,y,q*.205),1.4,170)
-        else:c=v(sh[0]+.15,sh[1]+.17,q*.385);cs[k]=c;a['arms'][k]=(grip(c,U,(1,0,0)),)+a['arms'][k][1:]
+        else:import nd;nd.put(a,k,v(.40,-.40,q*.825),U);cs[k]=nd.Jp(a)['g'+k]
     return a,cs,h,up,fw
 def incl(s,e):
     a,cs,h,up,fw=incp(e)

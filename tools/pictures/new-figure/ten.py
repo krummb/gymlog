@@ -22,11 +22,14 @@ def benchp(e):
         for k,q in(('L',-1),('R',1)):
             c=v(-.475,cy,q*.205) if e else v(-.30,.765,q*.352);arms[k]=(grip(c,(0,1,0),(1,0,0)),(.45,-1,q*.75) if e else (.75,-1,q*.8),(0,1,0),(1,0,0),1)
         return dict(hip=(0,hy,0),up=(-1,0,0),fwd=(0,1,0),legs={k:((.43,.076,q*.235),(1,1,q*.1),(1,0,q*.25)) for k,q in(('L',-1),('R',1))},arms=arms)
-    if not e:return mk(0),.765
+    if not e:      # elbows 11 cm below the shoulder joint, 57 degrees from the body, forearms vertical
+        import nd;a=mk(0)
+        for k,q in(('L',-1),('R',1)):nd.put(a,k,v(.545,-.40,q*.737),v(0,1,0))
+        return a,nd.Jp(a)['gR'][1]
     x=res(mk,lambda J,cy:[(ang(J['sR'],J['eR'],J['wR'])-170)/8+30*np.linalg.norm(J['gR']-v(-.475,cy,.205))],[1.14],.01)[0];return mk(x),x
 def dbbench(s,e):
-    a,cy=benchp(e)
-    for q in(-1,1):dumb(s,v(-.475,cy,q*.205) if e else v(-.30,cy,q*.352),(0,0,1),.045,.05)
+    a,cy=benchp(e);import nd;J=nd.Jp(a)
+    for k in'LR':dumb(s,J['g'+k],(0,0,1),.045,.05)
     benchx(s,-.88,.20,BT);return a,({('pec',''):1} if e else {})
 @lru_cache(None)
 def rdlp(e):
@@ -55,7 +58,10 @@ def rowp(e):
         c=v(-.075,.818,.250) if e else v(sx+.02,cy,.215)
         return dict(hip=h,up=up,fwd=fw,legs={'L':((h[0]-SH_+.0,BT+.055,-.10),(1,-.6,0),(-1,-.20,0)),'R':((-.09,.076,.215),(1,0,.1),(1,0,.12))},arms={'L':((wx,BT+.034,-.165),(-1,0,-.4),(1,0,0),(0,-1,0),-.17),'R':(grip(c,D,(0,0,-1)),(-1,.9,.15),D,(0,0,-1),1)},look=v(.95,.31,0)),c
     f=lambda J,cy,wx:[(ang(J['sL'],J['eL'],J['wL'])-168)/8+20*np.linalg.norm(J['wL']-v(wx,BT+.034,-.165)),0 if e else (ang(J['sR'],J['eR'],J['wR'])-171)/8+30*np.linalg.norm(J['gR']-v(sx+.02,cy,.215)),(wx-J['sL'][0])*1]
-    x=res(lambda *x:mk(*x)[0],f,[.42,sx+.06],.01);return mk(*x)
+    x=res(lambda *x:mk(*x)[0],f,[.42,sx+.06],.01);a,c=mk(*x)
+    if e:      # same elbow, forearm hangs (8 degrees), hand under the elbow
+        import nd;J=nd.Jp(a);u=J['eR']-J['sR'];nd.put(a,'R',u,v(-.14,-1,0));c=nd.Jp(a)['gR']
+    return a,c
 def orow(s,e):
     a,c=rowp(e);dumb(s,c,(1,0,0),.05,.05);s.box(v(.02,BT-.04,-.13),v(.70,.04,.14),.025)
     for x in(-.52,.56):s.box(v(x,.19,-.13),v(.03,.19,.03),mat=3);s.box(v(x,.02,-.13),v(.03,.02,.2),mat=3)
