@@ -8,3 +8,5 @@ review/all = every picture on the app's dark background, for the skating chat. N
 ne.py = the 30 pictures of the paused gym program (review/gym-program), overview2.py = their sheets. Not released.
 
 extra.py = more angles of the same poses (test of six exercises, 30 Dec). angles.py = finds the camera that shows most of the main muscle and fits the frame.
+
+loops.py = moving pictures (animated WebP), review/loops = the first ones with all frames as a sheet. Not released.

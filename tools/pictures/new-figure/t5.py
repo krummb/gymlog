@@ -27,7 +27,7 @@ def pup(s,e):
 def gob(s,e):
     h=v(0,.505,-.285) if e else v(0,.995,-.02);t=math.radians(25 if e else 0);up=v(0,math.cos(t),math.sin(t));fw=v(0,-up[2],up[1]);c=h+up*GC[0]+fw*GC[1]
     ax=nz(up-fw*.080);c=c-fw*.008;top=c+ax*.10;s.cone(c-ax*.12,top,.014,.014,mat=3);cyl(s,top,ax,.032,.062);cyl(s,c-ax*.10,ax,.032,.062)
-    return dict(hip=h,up=up,fwd=fw,legs={k:((q*.19,.076,0),(q*.50,0,1),(q*.42,0,1)) for k,q in(('L',1),('R',-1))},arms={k:(tuple(c+ax*GC[2]+v(q*GC[3],0,0)+fw*GC[4]),(q*.45,-1,.05),tuple(ax+v(q*.36,0,0)),(-q,.36,0),.50) for k,q in(('L',1),('R',-1))},look=(0,.97,.2 if e else 0)),({('quad',''):1,('glute',''):2} if e else {})
+    return dict(hip=h,up=up,fwd=fw,legs={k:((q*.19,.076,0),(q*.33,0,1),(q*.466,0,1)) for k,q in(('L',1),('R',-1))},arms={k:(tuple(c+ax*GC[2]+v(q*GC[3],0,0)+fw*GC[4]),(q*.45,-1,.05),tuple(ax+v(q*.36,0,0)),(-q,.36,0),.50) for k,q in(('L',1),('R',-1))},look=(0,.97,.2 if e else 0)),({('quad',''):1,('glute',''):2} if e else {})
 GC=[.375,.199,.020,.046,.0]
 def near(X,p,r=.05):return X[np.linalg.norm(X-np.asarray(p),axis=1)<r]
 if __name__=='__main__':

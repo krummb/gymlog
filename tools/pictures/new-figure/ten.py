@@ -20,13 +20,13 @@ def benchp(e):
     def mk(cy):
         arms={}
         for k,q in(('L',-1),('R',1)):
-            c=v(-.475,cy,q*.205) if e else v(-.36,.765,q*.395);arms[k]=(grip(c,(0,1,0),(1,0,0)),(.45,-1,q*.75) if e else (.35,-1,q*.8),(0,1,0),(1,0,0),1)
+            c=v(-.475,cy,q*.205) if e else v(-.30,.765,q*.352);arms[k]=(grip(c,(0,1,0),(1,0,0)),(.45,-1,q*.75) if e else (.75,-1,q*.8),(0,1,0),(1,0,0),1)
         return dict(hip=(0,hy,0),up=(-1,0,0),fwd=(0,1,0),legs={k:((.43,.076,q*.235),(1,1,q*.1),(1,0,q*.25)) for k,q in(('L',-1),('R',1))},arms=arms)
     if not e:return mk(0),.765
     x=res(mk,lambda J,cy:[(ang(J['sR'],J['eR'],J['wR'])-170)/8+30*np.linalg.norm(J['gR']-v(-.475,cy,.205))],[1.14],.01)[0];return mk(x),x
 def dbbench(s,e):
     a,cy=benchp(e)
-    for q in(-1,1):dumb(s,v(-.475,cy,q*.205) if e else v(-.36,cy,q*.395),(0,0,1),.045,.05)
+    for q in(-1,1):dumb(s,v(-.475,cy,q*.205) if e else v(-.30,cy,q*.352),(0,0,1),.045,.05)
     benchx(s,-.88,.20,BT);return a,({('pec',''):1} if e else {})
 @lru_cache(None)
 def rdlp(e):

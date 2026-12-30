@@ -14,7 +14,7 @@ SUPL=v(-1,-.24,0)
 @lru_cache(None)
 def deadp(e):
     st=lambda q:((.455,.565,q*.10),(-.2,1,0),(.10,1,0));hy=SY[0]
-    a=dict(hip=(0,hy,0),up=(-1,0,0),fwd=U,legs={'R':st(1),'L':((.895,.245,-.10),(0,1,0),(.2,1,0)) if e else st(-1)},arms={k:((-.478,.6,q*.19),(.3,0,q),U,(0,0,-q),.1) for k,q in LR},look=SUPL)
+    a=dict(hip=(0,hy,0),up=(-1,0,0),fwd=U,legs={'R':st(1),'L':((.895,.245,-.10),(0,1,0),(.2,1,0)) if e else st(-1)},arms={k:((-.478,.6,q*.19),(.3,0,q),U,(0,0,-q),.1) for k,q in LR},look=SUPL,press=(-.46,.06))
     aim(a,'L',v(0,1,.04),170)
     if e:a['arms']['R']=((-.9,.3,.17),(0,1,.3),(-1,.10,0),(0,0,-1),.1);aim(a,'R',v(-1,.30,0),170)
     else:aim(a,'R',v(0,1,-.04),170)
