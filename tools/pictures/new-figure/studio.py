@@ -86,7 +86,9 @@ def comp(n,bg):
     fb=strand(m[...,5])*ss(e,.0030,.0105)*on**2*M;fb=fb/(1+(np.abs(np.gradient(m[...,5],axis=0))+np.abs(np.gradient(m[...,5],axis=1)))/.0045)**2      # no strands where they would be finer than the picture
     base=BONE*(1-be[...,None])*TEN+MUS*be[...,None];a1=ss(m[...,8],-.001,.005);a2=ss(m[...,9],-.001,.005)*(1-a1);t=t*(1+FS*fb)
     col=np.clip(base*t[...,None]*np.array([.88,.96,1.04]),0,1);w=((.58+.54*lam)*np.clip(1+.45*hp(7)+.35*hp(24),.55,1.4)*(1+FS*.8*fb))[...,None]
-    fade=(.72+.28*be)[...,None];col=col*(1-a2[...,None])+a2[...,None]*np.clip(YE*w*fade,0,1);col=col*(1-a1[...,None])+a1[...,None]*np.clip(OR*w*fade*1.05,0,1);col=col*(1-GRV*gr[...,None])
+    fade=(.72+.28*be)[...,None];TN=TENSE.get(n);k1,k2=(1.,1.) if TN is None else (.20+.80*TN[0],.20+.80*TN[1]);c2_=YE if TN is None or not TN[2] else OR;br=lambda x:1. if TN is None else .82+.33*x
+    if TN is not None:a1,a2=a1*k1,a2*k2
+    col=col*(1-a2[...,None])+a2[...,None]*np.clip(c2_*w*fade*br(TN[1] if TN else 0),0,1);col=col*(1-a1[...,None])+a1[...,None]*np.clip(OR*w*fade*1.05*br(TN[0] if TN else 0),0,1);col=col*(1-GRV*gr[...,None])
     ok=M&B1&(np.abs(m[...,4]-b[...,4])<.022);ok=ok.astype(float);wt=blur(ok,5);fill=np.dstack([blur(col[...,i]*ok,5) for i in range(3)])/np.maximum(wt,.02)[...,None];col=np.where((ok>0)[...,None],col,np.where((wt>.03)[...,None],fill,col*.5))      # folds where the inner layer would show through
     o=mx(o,aa(M)*.97,col)
     # skin: clear in the middle, glowing toward the edge
@@ -97,8 +99,9 @@ def comp(n,bg):
     hot=np.clip(a1+a2,0,1);al=np.clip(SK0+SK1*f,0,.92)*(1-.80*hot);sc=np.clip(SKIN*(.50+.62*f+.26*ls)[...,None],0,1);o=mx(o,aa(B1)*al,sc);o=mx(o,aa(B1)*h*.05*np.clip(m[...,6],0,1),np.array([.86,.96,1.]))
     if n in FRONTB:
         fr=blur((B1&(np.minimum(fz(b0,B0),fz(q0,Q0))<np.minimum(zb,zq)-.02)).astype(float),1.2);o=mx(o,gf*.35*fr,c['gf']);o=mx(o,.95*np.clip(blur(gl,2.2)*2.6,0,1)*fr,c['ln'])
-    g=np.clip(blur(a1*Bf,15)*.30,0,1)*(1-a1*Bf);o=mx(o,g,np.array([1,.42,.14]))
+    G_=a1*Bf if TN is None else (a1*TN[0]**2*1.7+(a2*TN[1]**2*1.7 if TN[2] else 0))*Bf;g=np.clip(blur(G_,15)*.30,0,1)*(1-np.clip(G_,0,1));o=mx(o,g,np.array([1,.42,.14]))
     return eq(o,Q&(zq<zb)&B1,.96)
+TENSE={}      # name -> (tension of area 1, of area 2, area 2 also orange): muscles light up with the effort
 FRONT={'db_bench','one_arm_row'}
 FRONTB=set()      # start outline also in front of the figure (PT's wish: the start lies in front of the belly)
 SK0,SK1=.10,.95

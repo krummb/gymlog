@@ -132,5 +132,30 @@ def build(n,q=70):
     c=6;W=Image.new('RGB',(c*300,300*(-(-len(F)//c))),(26,29,34))
     for i,m in enumerate(F):t=m.resize((300,300));W.paste(t,(i%c*300,i//c*300),t)
     W.save(f'out/loop/{n}_sheet.png')
+def tense(n,cam3,hi,lev,plan,both,q=66):
+    """same movement, colour follows the effort. lev(s,down)->(area1, area2); plan = list of (pose, down, ms, own levels or None)"""
+    o,_,_=LP[n][0]();yaw,pit=cam3;cam=fitall(o,yaw,pit);k=len(o);m=n+'_T';C={};A=[];D_ms=[]
+    for i,(a,p,_) in enumerate(o):
+        def g(s,e,a=a,p=p):s.p[:]=list(p);return a,hi
+        draw(m,g,cam,NOA,True)
+        for (j,down,ms,own) in plan:
+            if j!=i:continue
+            l=own or lev(i/(k-1),down);key=(i,round(l[0],2),round(l[1],2))
+            if key not in C:studio.TENSE[m]=(l[0],l[1],both);C[key]=rgba(m).resize((500,500),Image.LANCZOS)
+    for (j,down,ms,own) in plan:l=own or lev(j/(k-1),down);A.append(C[(j,round(l[0],2),round(l[1],2))]);D_ms.append(ms)
+    p=f'out/loop/{n}_tense.webp';A[0].save(p,save_all=True,append_images=A[1:],duration=D_ms,loop=0,quality=q,method=4);print('TENSE',n,len(A),'frames',sum(D_ms)/1000,'s',os.path.getsize(p)//1000,'kB',flush=True)
+    W=Image.new('RGB',(6*300,300*(-(-len(A)//6))),(26,29,34))
+    for i,x in enumerate(A):y=x.resize((300,300));W.paste(y,(i%6*300,i//6*300),y)
+    W.save(f'out/loop/{n}_tense_sheet.png')
+sm=lambda x:ez(min(1,max(0,x)))
+def plan(k,up,down,l0,brace,top):return [(0,0,350,l0),(0,0,130,tuple((x+y)/2 for x,y in zip(l0,brace))),(0,0,220,brace)]+[(i,0,up,None) for i in range(1,k-1)]+[(k-1,0,600,top)]+[(i,1,down,None) for i in range(k-2,0,-1)]
+def t_trap():
+    # thighs work most from the floor while the knees straighten, glutes take over as the hips come through; less on the way down
+    def lev(x,dn):s=ez(x);f=.62 if dn else 1.;return f*(1-.70*sm((s-.15)/.65)),f*(.50+.50*sm((s-.20)/.45))
+    tense('trap_bar_deadlift',(0,3),{('quad',''):1,('glute',''):2},lev,plan(16,67,140,(.05,.05),(1.,.50),(.30,1.)),True)
+def t_dead():
+    # area 1 = hamstrings and glutes, area 2 = low back (yellow) that holds the whole time
+    def lev(x,dn):s=ez(x);f=.62 if dn else 1.;return f*(.65+.35*sm((s-.1)/.45)),f*(1-.55*sm((s-.35)/.6))
+    tense('deadlift',(-34,11),{('ham',''):1,('glute',''):1,('erec',''):2},lev,plan(12,80,190,(.05,.05),(.65,1.),(1.,.40)),False)
 if __name__=='__main__':
-    for n in sys.argv[1:]:build(n)
+    for n in sys.argv[1:]:globals()[n]() if n.startswith('t_') else build(n)
