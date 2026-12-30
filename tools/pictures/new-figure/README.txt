@@ -6,3 +6,5 @@ All 58 pictures: ten.py (first ten), na.py, nb2.py, nc.py, nd.py (nb.py = shared
 review/all = every picture on the app's dark background, for the skating chat. Not released.
 
 ne.py = the 30 pictures of the paused gym program (review/gym-program), overview2.py = their sheets. Not released.
+
+extra.py = more angles of the same poses (test of six exercises, 30 Dec). angles.py = finds the camera that shows most of the main muscle and fits the frame.
