@@ -33,7 +33,7 @@ def boundp(q):
     K='LR' if q>0 else 'RL';m=lambda x,y,z:(q*x,y,z)
     def mk(hy):return dict(hip=v(q*.15,hy,-.27),up=v(q*.02,.84,.54),fwd=v(0,-.5,.85),legs={K[0]:(m(.25,.076,0),(q*.05,0,1),(q*.1,0,1)),K[1]:(m(-.16,.36,-.60),(0,-.2,1),(0,-.8,-.5))},arms={K[1]:(m(.12,.93,.30),(-q*.6,-1,0),(q*.8,.1,.5),(0,-.5,-1),.15),K[0]:(m(.64,.96,-.22),(q*.5,-.3,-1),(q*.6,-.5,-.5),(0,-.6,1),.15)},look=v(0,.97,.25))
     return mk(res(mk,lambda J,hy:[(ang(J['h'+K[0]],J['k'+K[0]],J['a'+K[0]])-112)/5],[.80],.01)[0]),K
-def bound(s,e):a,K=boundp(1 if e else -1);return a,({('glute',K[0]):1,('gmed',K[0]):1,('quad',K[0]):2} if e else {})
+def bound(s,e):a,K=boundp(1 if e else -1);return a,({('glute',K[0]):1,('gmed',K[0]):1,('quad',K[0]):1} if e else {})
 @lru_cache(None)
 def slidep(e):
     def mk(hy,ax):return dict(hip=v(-.02,hy,-.27),up=v(0,.84,.54),fwd=v(0,-.5,.85),legs={'R':((-.10,.076,0),(-.05,0,1),(-.05,0,1)),'L':((ax,.100,-.02),(.1,.15,1),(.12,0,1))},arms={'R':((-.075,.99,.30),(-1,-1,0),(.5,.5,.6),(1,0,0),.35),'L':((.055,.985,.32),(1,-1,0),(-.5,.5,.6),(-1,0,0),.35)},look=v(0,.97,.25))

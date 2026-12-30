@@ -60,11 +60,29 @@ def P_pth(e):
     t=math.radians(90.6*(1-e)+24*e);up=v(math.cos(t),math.sin(t),0);x=-.27*e;h=v(x,.076+math.sqrt(legd(165-13*e)**2-x*x-.05**2),0);a=mix(ne.pthp(0),ne.pthp(1),e);a.update(hip=h,up=up,fwd=v(up[1],-up[0],0))
     for k,q in LR:aim(a,k,v(.20,-1,-q*.31)*(1-e)+v(-.42,-.90,-q*.30)*e,169)
     return a
+OG,OZ=.335,.175
 def P_ohp(e):
-    if e in(0,1):return ne.ohpp(int(e))
-    a0,b0=ne.ohpp(0);a1,b1=ne.ohpp(1);y=b0[1]+(b1[1]-b0[1])*e;b=v(0,y,b0[2]+(b1[2]-b0[2])*cl((y-1.74)/.26));a=mix(a0,a1,e)
-    for k,q in RL:r=a['arms'][k];hd=SL(a0['arms'][k][2],U,e);pn=SL(a0['arms'][k][3],Z3,e);a['arms'][k]=(grip(b+v(q*(.29-.015*e),0,0),hd,pn),r[1],tuple(hd),tuple(pn),1)
+    a0,b0=ne.ohpp(0);a1,b1=ne.ohpp(1);y=b0[1]+(b1[1]-.018-b0[1])*e;z=b0[2]+(OZ-b0[2])*cl(e/.2);b=v(0,y,z+(b1[2]-z)*cl((y-2.02)/.21));a=mix(a0,a1,e);h=cl((y-1.98)/.22)
+    for k,q in RL:
+        hd=SL((0,.71,-.71),U,h);pn=SL((0,.71,.71),Z3,h);a['arms'][k]=(grip(b+v(q*OG,0,0),hd,pn),(q*.45,-1,.40),tuple(hd),tuple(pn),1)
+        for _ in range(3):J=Jp(a);d=J['w'+k]-J['s'+k];r=nz(v(d[0],0,d[2]));P=r+v(0,-.9*(1-cl(e/.5)),0);w=a['arms'][k];a['arms'][k]=(w[0],tuple(P))+tuple(w[2:])
     return a,b
+def F_shp(s,e):
+    f=TAB['db_shoulder_press'][0];s0=S();a0,_=f(s0,0);a1,_=f(S(),1);J0,J1=Jp(a0),Jp(a1);a=mix(a0,a1,e)
+    if 0<e<1:      # forearms stay vertical, only the upper arms swing up
+        for k in'LR':nd.put(a,k,SL(J0['e'+k]-J0['s'+k],J1['e'+k]-J1['s'+k],e),SL(J0['w'+k]-J0['e'+k],J1['w'+k]-J1['e'+k],min(1,e*3)))
+    J=Jp(a);s.p[:]=s0.p[2:] if len(s0.p)>7 else s0.p
+    DB=S()
+    for k in'LR':dumb(DB,J['g'+k],(1,0,0),.045,.05)
+    m=len(DB.p);s.p[:]=DB.p+s0.p[m:];return a,None
+def P_face(e):
+    if e in(0,1):return nc.facep(int(e))
+    a=mix(nc.facep(0),nc.facep(1),e)
+    for k,q in LR:      # elbow kept at shoulder height, pointing out
+        for _ in range(4):
+            J=Jp(a);sh,w=J['s'+k],J['w'+k];l1,l2=np.linalg.norm(J['e'+k]-sh),np.linalg.norm(w-J['e'+k]);x=nz(w-sh);D_=np.linalg.norm(w-sh);c=(l1*l1-l2*l2+D_*D_)/(2*D_);r=math.sqrt(max(1e-6,l1*l1-c*c));m=sh+x*c;u=nz(np.cross(x,U));u=u*np.sign(u[2]*q);b=nz(np.cross(u,x));b=b*np.sign(b[1] or 1);y=sh[1]-.013+.046*e
+            sn=np.clip((y-m[1])/(r*b[1]),-1,1);P=u*math.sqrt(1-sn*sn)+b*sn;z=a['arms'][k];a['arms'][k]=(z[0],tuple(P))+tuple(z[2:])
+    return a
 def F_lun(top):
     a0,a1=ne.lunp(top)[0],ne.lunp(0)[0]
     def f(s,e):
@@ -115,7 +133,7 @@ bi={('bi',''):1}
 # level = (at the start position, halfway, at the end position, in the pause there); kind L = lifting goes start -> end, D = end is the low position
 FULL=(.70,1,1,1);TOPR=(1,.85,.55,.40);HARDTOP=(.45,.80,1,1)
 G=dict(
- db_shoulder_press=(lambda:E0('db_shoulder_press'),'L',(1,1,.75,.55),(.40,.65,.95,.60)),
+ db_shoulder_press=(lambda:F_shp,'L',(1,1,.75,.55),(.40,.65,.95,.60)),
  bench_press=(lambda:E0('bench_press',bpp=lambda e:(lambda f:(f(e)))(mixed(nb2.bpp,gm))),'D',(.45,1,1,1),(.60,.80,.45,.45)),
  db_bench=(lambda:F_bench,'L',(1,1,.70,.50),(.35,.65,.90,.50),{('pec',''):1,('tri',''):2}),
  incline_db_press=(lambda:E0('incline_db_press',incp=P_inc),'L',(1,1,.70,.50),(.35,.65,.90,.50),{('upec',''):1,('tri',''):2}),
@@ -137,8 +155,8 @@ G=dict(
  one_arm_row=(lambda:E0('one_arm_row',rowp=mixed(ten.rowp,lambda a:Jp(a)['gR'],arms='R')),'L',HARDTOP,(.30,.70,1,.90)),
  seated_row=(lambda:E0('seated_row',srowp=mixed(nc.srowp)),'L',HARDTOP,(.30,.70,1,.90)),
  one_arm_cable_row=(lambda:E0('one_arm_cable_row',oacp=mixed(ne.oacp)),'L',HARDTOP,None),
- face_pull=(lambda:E0('face_pull',facep=mixed(nc.facep)),'L',HARDTOP,(.30,.70,1,1)),
- straight_arm_pulldown=(lambda:E0('straight_arm_pulldown',sapdp=soft(na.sapdp)),'L',(.80,1,1,1),(.45,.45,.45,.45)),
+ face_pull=(lambda:E0('face_pull',facep=P_face),'L',HARDTOP,(.30,.70,1,1)),
+ straight_arm_pulldown=(lambda:soft(TAB['straight_arm_pulldown'][0],[(x,y) for x,y in(('v(.86,2.14,0)','v(1.06,2.14,0)'),('v(.99,1.15,0)','v(1.19,1.15,0)'),('v(.94,2.24,0)','v(1.14,2.24,0)'),('v(.99,.02,0)','v(1.19,.02,0)'))],sapdp=soft(na.sapdp)),'L',(.80,1,1,1),(.45,.45,.45,.45)),
  weighted_pull_up=(lambda:E0('weighted_pull_up',wpp=mixed(ne.wpp)),'L',(.90,1,1,1),None),
  weighted_dips=(lambda:F_dip,'D',(.45,.80,1,1),None),
  pallof_press=(lambda:E0('pallof_press',pallp=mixed(nc.pallp)),'L',(.45,.75,1,1),None),
@@ -191,7 +209,7 @@ def go(n):
 def x_bound():
     o,_,_=l_bound();hi=lambda i:o[i][2];lv=[.7,1,1,1,.6,.35,.35,.5,.8,1,1,.9];pl=[]
     for b in(12,0):pl+=[(b,1,1,250),(b,.7,.7,1750)]+[(b+i,lv[i],lv[i],70) for i in range(1,12)]
-    out('skater_bound',(4,6),hi,False,[x[:2] for x in o],pl)
+    out('skater_bound',(4,6),lambda i:{k:1 for k in o[i][2]},False,[x[:2] for x in o],pl)
 def x_low():
     o,_,_=l_walk();lv=lambda p:float(np.interp(p%1,(0,.08,.35,.52,.62,.92,1),(.7,1,1,.6,.25,.25,.7)));out('low_walk',(-14,7),{('quad','R'):1,('glute','R'):1,('quad','L'):2,('glute','L'):2},True,[x[:2] for x in o],[(i,lv(i/24+.02),lv(i/24+.52),105) for i in range(24)])
 def x_dead():
