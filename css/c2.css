@@ -414,3 +414,5 @@ footer .drives .drive.dfree { flex-basis:40px; }
 .overlay.live .x { flex:none; }
 .overlay.live .lmin { margin-left:auto; }
 .overlay.live .lmin + .x { margin-left:0; }
+/* 0.40.0: guide with a moving picture: loop and still full width under each other */
+.gimgs.one { grid-template-columns:minmax(0,1fr); }

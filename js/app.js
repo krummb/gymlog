@@ -4,6 +4,7 @@ import { GUIDES } from "./guides.js";
 import * as Sync from "./sync.js";
 import { ALTS, CATS, CAT_ORDER, REST_TEXT } from "./alts.js";
 import { DB_SCALE } from "./seed.js";
+import { LOOPS } from "./loops.js";
 import { ask, cAlert, cConfirm, cPrompt } from "./dlg.js";
 
 let db = load();
@@ -132,6 +133,7 @@ function render() {
   app.querySelectorAll("img.gimg").forEach(wireImg);
   tick();
   if (ui.live) liveTick();
+  if (ui.screen === "settings") loopInfo();
 }
 
 // "GymLog\wo-A\Up-A_Push"
@@ -603,7 +605,9 @@ function howHtml(id) {
       <p class="gbad">${esc(g.mistakes)}</p>
       ${(g.extra || []).map(([l, t]) => `<div class="glbl">${esc(l)}</div><p class="gbad ex">${esc(t)}</p>`).join("")}` : `<p class="gcue">${esc(ex.cue)}</p>`;
 }
-const imgsHtml = (id) => `<div class="gimgs gwrap"><div class="guideimg ph">Image coming</div>${[1, 2].map((n) => `<img class="gimg" src="img/${baseId(id)}-${n}.webp" alt="${esc(db.exercises[id].name)}, picture ${n}" hidden>`).join("")}</div>`;
+// the loop (when there is one) comes first, full width, with the still under it; not stored and offline = only the still
+const loopUrl = (id) => `img/${baseId(id)}-loop.avif`;
+const imgsHtml = (id) => `<div class="gimgs gwrap ${LOOPS.includes(baseId(id)) ? "one" : ""}">${LOOPS.includes(baseId(id)) ? `<img class="gimg" src="${loopUrl(id)}" alt="${esc(db.exercises[id].name)}, moving picture" hidden>` : ""}<div class="guideimg ph">Image coming</div>${[1, 2].map((n) => `<img class="gimg" src="img/${baseId(id)}-${n}.webp" alt="${esc(db.exercises[id].name)}, picture ${n}" hidden>`).join("")}</div>`;
 
 function exercisesScreen() {
   const inProg = {};
@@ -680,6 +684,7 @@ function settings() {
     <div class="setlabel">Sync to GitHub</div>
     ${syncPanel()}
     <div class="setlabel">Backup</div>
+    <p class="small" id="loopinfo"></p>
     <p class="small">Data lives on this phone. Export now and then to be safe.</p>
     <button class="btn" data-act="export">Export backup (.json)</button>
     <button class="btn" data-act="import">Import backup…</button>
@@ -1484,5 +1489,37 @@ render();
 if (Sync.configured() && Sync.config().pending) Sync.flush(db);
 Sync.fetchNext().then((ch) => { if (ch) render(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") Sync.fetchNext().then((ch) => { if (ch) render(); }); });
+
+// Moving pictures are fetched ahead for offline use, one at a time: the next workout first, then the rest of the
+// programs in use. Others are stored the first time their guide is opened (sw.js keeps every picture it serves).
+const LOOP_PROGS = ["sk4", "rc4", "hm2"];
+let loopBusy = false;
+function loopsAhead() {
+  const ids = (p) => (p ? L.LETTERS.flatMap((l) => (p.workouts[l] ? [...(p.workouts[l].items || []), ...(p.workouts[l].short || [])] : [])).map((i) => baseId(i.ex)) : []);
+  const now = isFree() ? [] : items().map((i) => baseId(i.ex));
+  return [...new Set([...now, ...ids(prog()), ...LOOP_PROGS.flatMap((k) => ids(db.programs[k]))])].filter((id) => LOOPS.includes(id));
+}
+async function fetchLoops() {
+  if (loopBusy || !("caches" in window) || !navigator.serviceWorker) return;
+  loopBusy = true;
+  try {
+    await navigator.serviceWorker.ready;
+    const c = await caches.open("gymlog-img");
+    for (const id of loopsAhead()) {
+      if (!navigator.onLine) break;
+      const u = loopUrl(id);
+      if (await c.match(u)) continue;
+      const r = await fetch(u); if (r.ok && !(await c.match(u))) await c.put(u, r);
+    }
+  } catch (e) {} // bad reception: tried again next time the app is opened or online
+  loopBusy = false; loopInfo();
+}
+async function loopInfo() {
+  const el = document.getElementById("loopinfo"); if (!el || !("caches" in window)) return;
+  try { const c = await caches.open("gymlog-img"); let n = 0; for (const id of LOOPS) if (await c.match(loopUrl(id))) n++; el.textContent = `Moving pictures saved for offline: ${n} of ${LOOPS.length}.`; } catch (e) {}
+}
+setTimeout(fetchLoops, 3000);
+addEventListener("online", () => setTimeout(fetchLoops, 3000));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(fetchLoops, 3000); });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});

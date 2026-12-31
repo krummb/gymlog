@@ -29,3 +29,5 @@ Animated (0.12.0): db_bulgarian-1.webp and cable_crunch-1.webp are animated WebP
 0.35.0 (2026-12-26): the last 31 pictures (paused gym program and extras) with the new figure, from commit 2534323 on the `pictures` branch: 29 redrawn, 2 new (db_hip_thrust, glute_bridge). Every exercise picture now has the same style.
 
 0.39.0 (2026-12-31): six corrected stills from commit 46ecd1b on the `pictures` branch: one_arm_row, db_bench, incline_db_press, skater_bound, goblet_squat, dead_bug. The 49 loops in the same commit are not released yet.
+
+0.40.0 (2026-12-31): first five moving pictures (loops), for S4: skater_bound, goblet_squat, db_sl_rdl, slider_lateral_push, low_walk. Files are `<id>-loop.avif`, converted from the animated WebP in commit 46ecd1b (`pictures` branch): same 500 px, frames, times and transparency, AVIF quality 60, about a third of the size. Python: Pillow, save(..., "AVIF", save_all=True, append_images=..., duration=[...], loop=0, quality=60, speed=6). Add the id to js/loops.js.

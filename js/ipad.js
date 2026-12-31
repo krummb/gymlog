@@ -3,6 +3,7 @@
 // and never writes anything back (no push code is imported). The phone's data key (gymlog.v1) is never touched.
 import * as L from "./logic.js";
 import { GUIDES } from "./guides.js";
+import { LOOPS } from "./loops.js";
 import { ALTS, CATS, CAT_ORDER, REST_TEXT } from "./alts.js";
 
 const CFG = "gymlog.view.v1", DATA = "gymlog.view.data", NEXT = "gymlog.view.next";
@@ -128,7 +129,7 @@ function detail(id) {
     <h2>Last ${h.length || ""} sessions</h2>${h.length ? `<div class="hist">${h.map((x) => `<span class="g">${x.day}</span><span class="gr">${esc(x.txt)}${x.note ? `<br><span class="tl">${esc(x.note)}</span>` : ""}</span>`).join("")}</div>` : `<p class="g">Not logged yet.</p>`}
   </div><div class="dside">
     <div class="pic"><img src="img/${baseId(id)}-1.webp" alt="" onerror="this.parentNode.classList.add('none')"><span>No picture</span></div>
-    <img class="pic2" src="img/${baseId(id)}-2.webp" alt="" onerror="this.remove()">
+    <img class="pic2" src="img/${baseId(id)}-${LOOPS.includes(baseId(id)) ? "loop.avif" : "2.webp"}" alt="" onerror="this.remove()">
     <small class="g">Note</small><div class="note">${esc(ex.note) || '<span class="g">–</span>'}</div>
   </div></div>`;
 }
