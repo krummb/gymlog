@@ -191,7 +191,7 @@ def masks(B):
     return M
 
 SPN=['spine05','spine04','spine03','spine02','spine01']
-def pose(B,hip,up,fwd,legs,arms,look=None,headc=None,bend=0,twist=0,shrug=1.,fine=True,soft=(),press=None):
+def pose(B,hip,up,fwd,legs,arms,look=None,headc=None,bend=0,twist=0,shrug=1.,fine=True,soft=(),press=None,belly=0):
     """same arguments as body.person; returns posed fine vertices and the joints"""
     hip,up,fwd=map(lambda a:np.asarray(a,float),(hip,up,fwd));up=nz(up);fwd=nz(fwd-up*(fwd@up));lf=np.cross(up,fwd);J=B.J;P={};R={};O={}
     H0=(J['l-upper-leg']+J['r-upper-leg'])/2;L=np.linalg.norm(J['neck']-H0);C=np.column_stack([lf,up,fwd])
@@ -282,6 +282,8 @@ def pose(B,hip,up,fwd,legs,arms,look=None,headc=None,bend=0,twist=0,shrug=1.,fin
     for p0_,sg,it in soft:      # calmer surface inside a deep fold: (point on the resting body, radius, rounds)
         w_=np.minimum(1,1.6*np.exp(-((B.X-np.asarray(p0_))**2).sum(1)/sg**2))[:,None]
         for _ in range(it):Y=Y*(1-.5*w_)+.5*w_*(B.A@Y)
+    if belly:      # breathing: the belly moves out (metres), chest almost still
+        z0=B.X[:,2];m_=np.exp(-(B.X[:,0]/.115)**2-((B.X[:,1]-H0[1]-.155)/.105)**2)*np.clip((z0-H0[2]+.01)/.07,0,1);Y=Y+(m_*belly)[:,None]*C[:,2]
     if press:      # lying: the low back is pressed to the floor; press=(x from, x to)
         x0,x1=press;m_=np.abs(Y[:,2])<.12;xs=np.linspace(x0,x1,17);g_=np.array([max(0,Y[m_&(np.abs(Y[:,0]-x)<.03),1].min()-.003) for x in xs])
         for _ in range(2):g_=np.convolve(np.pad(g_,1),[.25,.5,.25],'valid')
