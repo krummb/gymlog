@@ -129,7 +129,7 @@ function detail(id) {
     <h2>Last ${h.length || ""} sessions</h2>${h.length ? `<div class="hist">${h.map((x) => `<span class="g">${x.day}</span><span class="gr">${esc(x.txt)}${x.note ? `<br><span class="tl">${esc(x.note)}</span>` : ""}</span>`).join("")}</div>` : `<p class="g">Not logged yet.</p>`}
   </div><div class="dside">
     <div class="pic"><img src="img/${baseId(id)}-1.webp" alt="" onerror="this.parentNode.classList.add('none')"><span>No picture</span></div>
-    <img class="pic2" src="img/${baseId(id)}-${LOOPS.includes(baseId(id)) ? "loop.avif" : "2.webp"}" alt="" onerror="this.remove()">
+    <img class="pic2" src="img/${baseId(id)}-${LOOPS.includes(baseId(id)) ? "loop.webp" : "2.webp"}" alt="" onerror="this.remove()">
     <small class="g">Note</small><div class="note">${esc(ex.note) || '<span class="g">–</span>'}</div>
   </div></div>`;
 }

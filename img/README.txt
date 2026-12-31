@@ -31,3 +31,5 @@ Animated (0.12.0): db_bulgarian-1.webp and cable_crunch-1.webp are animated WebP
 0.39.0 (2026-12-31): six corrected stills from commit 46ecd1b on the `pictures` branch: one_arm_row, db_bench, incline_db_press, skater_bound, goblet_squat, dead_bug. The 49 loops in the same commit are not released yet.
 
 0.40.0 (2026-12-31): first five moving pictures (loops), for S4: skater_bound, goblet_squat, db_sl_rdl, slider_lateral_push, low_walk. Files are `<id>-loop.avif`, converted from the animated WebP in commit 46ecd1b (`pictures` branch): same 500 px, frames, times and transparency, AVIF quality 60, about a third of the size. Python: Pillow, save(..., "AVIF", save_all=True, append_images=..., duration=[...], loop=0, quality=60, speed=6). Add the id to js/loops.js.
+
+0.40.1 (2026-12-31): the five loops are animated WebP (`<id>-loop.webp`) instead of AVIF. iPhone Safari ignores the transparency of animated AVIF (black box, jagged edges; user screenshot), desktop Chromium does not show the problem. Made from the files in 46ecd1b with Pillow: quality=60, alpha_quality=40, method=4; about 40 percent smaller than the originals.
