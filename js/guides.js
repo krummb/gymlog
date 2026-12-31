@@ -492,7 +492,7 @@ export const GUIDES = {
    "Lift your hips until your body is straight from head to foot.",
    "Hold for 10-20 s, or lift the bottom leg up to the bench and lower it slowly for reps."
   ],
-  "mistakes": "jumping to this version too early; hips sagging; ankle slipping off the bench"
+  "mistakes": "hips sagging; ankle slipping off the bench"
  },
  "cable_hip_abduction": {
   "cue": "Stand side-on to a low pulley with the cuff on your far ankle. Lift that leg out sideways, toes pointing forward. (Per side.)",

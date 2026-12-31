@@ -112,6 +112,7 @@ function render() {
   const today_ = ui.screen === "today";
   app.innerHTML = `
     <header class="title"><span class="ttl">${esc(titleText())}</span><span class="restclock" id="restclock"></span></header>
+    ${liveMin() ? `<button class="livebar" data-act="liveshow" aria-label="Back to the live timer"><span class="lbn">▲ ${esc(db.exercises[ui.live.ex].name)}</span><span class="lbp">${ui.live.phase === "rest" ? "rest" : ui.live.goalHit ? "goal reached" : (db.exercises[ui.live.ex].live || "hold").toLowerCase()}</span><b id="livebar"></b></button>` : ""}
     <main class="body">${today_ ? today() : ui.screen === "programs" ? programs() : ui.screen === "exercises" ? exercisesScreen() : settings()}</main>
     <footer>
       ${today_ ? fkeys() : ""}
@@ -125,7 +126,7 @@ function render() {
       </nav>
     </footer>
     ${ui.dialog ? dialog() : ""}
-    ${ui.live ? liveView() : ""}`;
+    ${ui.live && !liveMin() ? liveView() : ""}`;
   const b = app.querySelector(".body");
   if (b) b.scrollTop = scroll;
   app.querySelectorAll("img.gimg").forEach(wireImg);
@@ -704,7 +705,13 @@ function beep(f = 880, d = 0.12) {
 async function wake(on) {
   try { if (on && navigator.wakeLock && !wakeLock) wakeLock = await navigator.wakeLock.request("screen"); if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) {}
 }
+// 0.39.0: the live view can be minimised (hold and rest) to look at Today; it comes back by itself when something changes:
+// get ready, a new set, goal reached, all sets done. Meanwhile only actions that can't disturb the running set work.
+const liveMin = () => !!(ui.live && ui.live.min);
+const MIN_OK = new Set(["screen", "pick", "nav", "warmup", "guide", "close", "noop", "focusnote", "inc", "dec", "cat", "wtoggle", "machex", "edittime", "exdlg", "extype", "exsave", "bwsave", "mode", "beeps", "syncnow", "liveshow"]);
+function liveRaise() { if (!liveMin()) return; document.activeElement?.blur?.(); ui.live.min = false; } // blur first: a field being typed in is saved
 function liveGo(phase, sec, endAt) {
+  liveRaise();
   const lv = ui.live; lv.phase = phase; lv.t = Date.now(); lv.end = sec ? lv.t + sec * 1000 : null; lastBeep = null;
   if (phase === "rest") lv.restSec = sec;
   if (phase === "prep") lv.end = endAt || lv.t + lv.prep * 1000;
@@ -727,12 +734,12 @@ function restoreLive() {
   const s = L.openSession(db);
   if (!v || !s || s.id !== v.sid || (!s.free && (s.program || db.activeProgram) !== db.activeProgram) || !db.exercises[v.ex]) { try { localStorage.removeItem(LIVEKEY); } catch (e) {} return; }
   ui.letter = v.letter || s.workout; setActive(v.ex);
-  delete v.sid; delete v.letter; ui.live = v; wake(true);
+  delete v.sid; delete v.letter; delete v.min; ui.live = v; wake(true);
 }
 function liveTick() {
   clearTimeout(liveT);
   const lv = ui.live; if (!lv) return;
-  const now = Date.now(), el = document.getElementById("livebig"), ov = document.querySelector(".overlay.live");
+  const now = Date.now(), el = document.getElementById(lv.min ? "livebar" : "livebig"), ov = document.querySelector(".overlay.live");
   let hv = false, hr = false;
   if (lv.phase === "prep" || lv.phase === "rest") {
     const left = Math.ceil((lv.end - now) / 1000);
@@ -745,7 +752,7 @@ function liveTick() {
   } else if (lv.phase === "hold") {
     const e = Math.floor((now - lv.t) / 1000), left = lv.goal - e;
     if (left <= 0 && isAuto(lv.ex)) { liveStop(true); return; }
-    if (left <= 0 && !lv.goalHit) { lv.goalHit = true; beep(1046, 0.15); setTimeout(() => beep(1046, 0.15), 220); render(); return; }
+    if (left <= 0 && !lv.goalHit) { lv.goalHit = true; liveRaise(); beep(1046, 0.15); setTimeout(() => beep(1046, 0.15), 220); render(); return; }
     else if (left > 0 && left <= 3 && lastBeep !== left) { lastBeep = left; beep(660, 0.08); }
     hr = left > 0 && left <= 3;
     if (el) el.innerHTML = left > 0 ? clockHtml(left) : "+" + clockHtml(-left);
@@ -761,6 +768,7 @@ function setSides(id, on) {
   db.exercises[id].sides = on;
 }
 function liveStop(auto) {
+  liveRaise();
   const lv = ui.live, item = items().find((i) => i.ex === lv.ex);
   const held = auto ? lv.goal : Math.max(1, Math.round((Date.now() - lv.t) / 1000));
   if (ui.draft && ui.draft.ex === lv.ex) ui.draft.kg = lv.kg;
@@ -790,7 +798,7 @@ function liveView() {
   const sideTxt = sideOf(ex, curN);
   const side = sideTxt ? `<div class="lside">${sideTxt.toUpperCase()}</div>` : "";
   const st = (f, label, val) => `<div class="lstep"><span class="lcap">${label}</span><div class="sr">
-      <button class="btn sq" data-act="livestep" data-f="${f}" data-v="-1" aria-label="Less ${label}">${I.minus}</button><div class="val">${val}</div>
+      <button class="btn sq" data-act="livestep" data-f="${f}" data-v="-1" aria-label="Less ${label}">${I.minus}</button>${f === "kg" ? `<div class="val">${val}</div>` : `<button class="val vtap" data-act="livetype" data-v="${f}" aria-label="Type ${label}">${val}</button>`}
       <button class="btn sq" data-act="livestep" data-f="${f}" data-v="1" aria-label="More ${label}">${I.plus}</button></div></div>`;
   let main = "";
   if (lv.phase === "setup") main = `${side}
@@ -808,7 +816,7 @@ function liveView() {
       ${isInterval(lv.ex) ? intervalBox(lv.ex, sets.length - 1, "Last interval") : ""}${isMachine(lv.ex) ? machWrap(lv.ex, machinePanel(lv.ex, L.openSession(db)), L.openSession(db)) : ""}${todayRow(lv.ex)}
       <button class="btn primary lbtn" data-act="liveclose">Next exercise</button>`;
   return `<div class="overlay live"><div class="win">
-    <div class="title">${esc(ex.name)} · set ${setNo} of ${of}${sideTxt ? " · " + esc(sideTxt.toLowerCase()) : ""}<button class="x" data-act="liveclose" aria-label="Close">×</button></div>
+    <div class="title">${esc(ex.name)} · set ${setNo} of ${of}${sideTxt ? " · " + esc(sideTxt.toLowerCase()) : ""}${["hold", "rest"].includes(lv.phase) ? '<button class="x lmin" data-act="livemin" aria-label="Minimise, show Today">–</button>' : ""}<button class="x" data-act="liveclose" aria-label="Close">×</button></div>
     <div class="detail lbody">${main}
       ${sets.length ? `<div class="lsets">${sets.map((x, i) => canEditTime(lv.ex) ? `<button class="btn tedit" data-act="edittime" data-ex="${lv.ex}" data-v="${i}">Set ${L.setNoOf(ex, i + 1)}: ${dur(x.reps)} ✎</button>` : `Set ${L.setNoOf(ex, i + 1)}${L.grp(ex) > 1 ? " · " + sideOf(ex, i + 1).toLowerCase() : ""}: ${dur(x.reps)}${x.kg ? " +" + L.fmtKg(x.kg) + " " + L.unitOf(ex) : ""}`).join("<br>")}</div>` : ""}
     </div></div></div>`;
@@ -848,7 +856,7 @@ function tick() {
   if (ui.restEnd) {
     const left = Math.ceil((ui.restEnd - now) / 1000);
     if (left <= 0) { ui.restEnd = null; saveRest(); ui.overUntil = now + 4000; if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
-    else text = "Rest " + fmtRest(left);
+    else if (!liveMin()) text = "Rest " + fmtRest(left); // minimised: the live bar shows it
   }
   if (!text && ui.overUntil > now) { text = "REST OVER"; over = true; }
   if (!text && warming) text = "Warm " + fmtClock(wsec);
@@ -902,7 +910,7 @@ const act = {
   warmdone: () => { const s = ensureSession(); if (!s) return; s.warmup = true; s.warmSec = 0; s.warmAt = null; persist(); const n = firstOpenItem(); setActive(n ? n.ex : null); },
   warmex: (v) => { const s = ensureSession(); if (!s) return; s.warmEx = s.warmEx === v ? null : v; persist(); },
   machex: (v) => {
-    const id = ui.live ? ui.live.ex : ui.active;
+    const id = ui.live && !ui.live.min ? ui.live.ex : ui.active;
     const s = ensureSession(); if (!s || !id) return;
     const m = (L.entryFor(s, id).machine = L.entryFor(s, id).machine || {});
     m.type = m.type === v ? null : v; persist();
@@ -1254,6 +1262,17 @@ const act = {
     else return "norender";
   },
   cat: (v) => { if (ui.openCats.has(v)) ui.openCats.delete(v); else ui.openCats.add(v); },
+  livemin: () => { const lv = ui.live; if (!lv || !["hold", "rest"].includes(lv.phase)) return "norender"; lv.min = true; ui.screen = "today"; },
+  liveshow: () => { if (ui.live) ui.live.min = false; },
+  livetype: async (f) => { // type the time instead of stepping to it; counts for this exercise today, the program keeps its own
+    const lv = ui.live, prep = f === "prep";
+    const ok = (v) => (prep ? /^\d+$/.test(v.trim()) && +v <= 60 : parseDur(v) >= 5);
+    const r = await ask({ title: prep ? "Get ready" : db.exercises[lv.ex].live || "Hold", msg: prep ? "Seconds, 0 to 60." : "Minutes and seconds (30:00 or 30,00), or just seconds (45). Only for today.",
+      fields: [{ id: "t", label: "Time", value: prep ? String(lv.prep) : lv.goal >= 60 ? fmtClock(lv.goal) : String(lv.goal), unit: prep ? "s" : "m:ss", inputmode: "decimal" }],
+      validate: (x) => (ok(x.t) ? "" : prep ? "Type seconds, 0 to 60." : "Type a time like 30:00, 30,00 or 45 (at least 5 s).") });
+    if (!r || ui.live !== lv) return "norender";
+    if (prep) lv.prep = +r.t; else lv.goal = parseDur(r.t);
+  },
   liveopen: () => {
     const item = items().find((i) => i.ex === ui.active); if (!item) return;
     const d = draftFor(item);
@@ -1262,7 +1281,7 @@ const act = {
   livestep: (v, el) => {
     const lv = ui.live, f = el.dataset.f, dir = +v, ex = db.exercises[lv.ex];
     if (f === "prep") lv.prep = Math.min(60, Math.max(0, lv.prep + dir * 5));
-    if (f === "goal") lv.goal = Math.max(5, lv.goal + dir * 5);
+    if (f === "goal") { const st = lv.goal > 300 || (lv.goal === 300 && dir > 0) ? 60 : 5; lv.goal = Math.max(5, lv.goal + dir * st); } // whole minutes from 5:00
     if (f === "kg") lv.kg = L.stepWeight(ex, lv.kg, dir);
   },
   livestart: () => { if (!ensureSession()) return "norender"; beepInit(); wake(true); const lv = ui.live; db.settings.prepSec = lv.prep; save(db); liveGo(lv.prep ? "prep" : "hold"); },
@@ -1373,6 +1392,10 @@ document.addEventListener("click", (e) => {
   if (!el) return;
   const fn = act[el.dataset.act];
   if (!fn) return;
+  if (liveMin() && !MIN_OK.has(el.dataset.act)) {
+    if (el.dataset.act === "liveopen" && ui.active === ui.live.ex) { act.liveshow(); render(); return; }
+    cAlert(`The live timer for ${db.exercises[ui.live.ex].name} is running. Tap the bar at the top to go back to it, and stop it there first.`, "Live timer"); return;
+  }
   ui.cur = { fn, v: el.dataset.v, el };
   const r = fn(el.dataset.v, el);
   if (r && typeof r.then === "function") r.then((x) => { if (x !== "norender") render(); });

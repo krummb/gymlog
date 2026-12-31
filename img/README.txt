@@ -27,3 +27,5 @@ Animated (0.12.0): db_bulgarian-1.webp and cable_crunch-1.webp are animated WebP
 0.34.0 (2026-12-25): 58 pictures with the new figure (slim man, muscle groups under clear skin; transparent, 500 px) from commit 904c512 on the `pictures` branch: 51 redrawn, 7 new. Every exercise in SK4, RC4 and HM2 has one. The paused gym program (FW4) and other extras still have the older style.
 
 0.35.0 (2026-12-26): the last 31 pictures (paused gym program and extras) with the new figure, from commit 2534323 on the `pictures` branch: 29 redrawn, 2 new (db_hip_thrust, glute_bridge). Every exercise picture now has the same style.
+
+0.39.0 (2026-12-31): six corrected stills from commit 46ecd1b on the `pictures` branch: one_arm_row, db_bench, incline_db_press, skater_bound, goblet_squat, dead_bug. The 49 loops in the same commit are not released yet.

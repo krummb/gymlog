@@ -404,3 +404,13 @@ footer .drives .drive.dfree { flex-basis:40px; }
 .frow1 { padding:5px 0; border-bottom:1px solid var(--btnline); }
 .frow1 span { display:block; color:var(--green); }
 .frow1 i { display:block; font-style:normal; color:var(--grey); }
+/* 0.39.0: minimised live timer (bar on top) and tap-to-type times in the live setup */
+.livebar { flex:none; display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:4px 10px; border:0; border-bottom:1px solid var(--btnline); background:#1F4E8C; color:#fff; font:inherit; font-weight:bold; text-align:left; }
+.livebar .lbn { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.livebar .lbp { flex:none; font-weight:normal; }
+.livebar b { flex:none; font:700 22px/1 "Plex Mono", "Courier New", monospace; color:#FFE600; }
+.livebar .z { opacity:.5; }
+.vtap { color:inherit; padding:0; cursor:pointer; text-decoration:underline dotted 1px; text-underline-offset:6px; }
+.overlay.live .x { flex:none; }
+.overlay.live .lmin { margin-left:auto; }
+.overlay.live .lmin + .x { margin-left:0; }
