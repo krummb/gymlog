@@ -605,9 +605,10 @@ function howHtml(id) {
       <p class="gbad">${esc(g.mistakes)}</p>
       ${(g.extra || []).map(([l, t]) => `<div class="glbl">${esc(l)}</div><p class="gbad ex">${esc(t)}</p>`).join("")}` : `<p class="gcue">${esc(ex.cue)}</p>`;
 }
-// the loop (when there is one) comes first, full width, with the still under it; not stored and offline = only the still
+// the loop (when there is one) opens the guide, full width; the still stays at the bottom. Not stored and offline = only the still
 const loopUrl = (id) => `img/${baseId(id)}-loop-dark.avif`;
-const imgsHtml = (id) => `<div class="gimgs gwrap ${LOOPS.includes(baseId(id)) ? "one" : ""}">${LOOPS.includes(baseId(id)) ? `<img class="gimg" src="${loopUrl(id)}" alt="${esc(db.exercises[id].name)}, moving picture" hidden>` : ""}<div class="guideimg ph">Image coming</div>${[1, 2].map((n) => `<img class="gimg" src="img/${baseId(id)}-${n}.webp" alt="${esc(db.exercises[id].name)}, picture ${n}" hidden>`).join("")}</div>`;
+const loopHtml = (id) => (LOOPS.includes(baseId(id)) ? `<div class="gimgs one"><img class="gimg" src="${loopUrl(id)}" alt="${esc(db.exercises[id].name)}, moving picture" hidden></div>` : "");
+const imgsHtml = (id) => `<div class="gimgs gwrap ${LOOPS.includes(baseId(id)) ? "one" : ""}"><div class="guideimg ph">Image coming</div>${[1, 2].map((n) => `<img class="gimg" src="img/${baseId(id)}-${n}.webp" alt="${esc(db.exercises[id].name)}, picture ${n}" hidden>`).join("")}</div>`;
 
 function exercisesScreen() {
   const inProg = {};
@@ -1068,7 +1069,7 @@ const act = {
     const ex = db.exercises[ui.active], g = GUIDES[baseId(ui.active)];
     const per = L.perText(ex);
     const how = howHtml(ui.active);
-    // Full-height sheet: text first (readable in the top part of the screen), picture below, blank space last so the picture can be scrolled up into reach
+    // Full-height sheet: loop first (user's choice, 31 Dec), then the text, still picture below, blank space last so the picture can be scrolled up into reach
     const id = ui.active, s = session();
     const logged = s && s.entries[id] ? s.entries[id].sets.length : 0;
     const its = items();
@@ -1079,6 +1080,7 @@ const act = {
     const wdesc = ex.type === "timed" ? `step ${L.fmtKg(ex.step)} s` : ex.scale && JSON.stringify(ex.scale.values) === JSON.stringify(DB_SCALE.values) ? "dumbbell rack: 1–10 kg, then 12, 14 … 60 kg" : ex.scale && ex.scale.values && ex.scale.values.length ? `scale ${ex.scale.values.slice(0, 4).map(L.fmtKg).join(", ")} … ${L.fmtKg(ex.scale.values[ex.scale.values.length - 1])} ${L.unitOf(ex)}` : `step ${L.fmtKg(ex.step)} kg`;
     const gitem = its.find((i) => i.ex === id);
     ui.dialog = { title: ex.name, plan: gitem ? planParts(ex, gitem) : null, sheet: true, ok: false, body: `
+      ${loopHtml(id)}
       ${per ? `<p class="small">${/^weight/.test(per) ? "Logged " + esc(per) : "Weight and reps are logged " + esc(per)}.</p>` : ""}
       ${how}
       <div class="glbl">Rest between sets</div>
@@ -1122,7 +1124,7 @@ const act = {
       <button class="btn primary wide" data-act="exsave" data-ex="${esc(id)}">Save</button>
       <button class="btn wide" data-act="close">Cancel</button>
       ${!isNew && e.custom ? `<button class="btn wide" data-act="exdel" data-ex="${esc(id)}">Delete this exercise</button>` : ""}
-      ${isNew ? "" : `<div class="howsep">How-to</div>${howHtml(id)}${REST_TEXT[baseId(id)] ? `<p class="small">Recommended rest: ${esc(REST_TEXT[baseId(id)])}</p>` : ""}${imgsHtml(id)}`}` };
+      ${isNew ? "" : `<div class="howsep">How-to</div>${howHtml(id)}${REST_TEXT[baseId(id)] ? `<p class="small">Recommended rest: ${esc(REST_TEXT[baseId(id)])}</p>` : ""}${loopHtml(id)}${imgsHtml(id)}`}` };
   },
   extype: () => "norender",
   exsave: (_, el) => {
@@ -1491,13 +1493,13 @@ Sync.fetchNext().then((ch) => { if (ch) render(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") Sync.fetchNext().then((ch) => { if (ch) render(); }); });
 
 // Moving pictures are fetched ahead for offline use, one at a time: the next workout first, then the rest of the
-// programs in use. Others are stored the first time their guide is opened (sw.js keeps every picture it serves).
+// programs in use, then all others (all 49 are 2 MB together).
 const LOOP_PROGS = ["sk4", "rc4", "hm2"];
 let loopBusy = false;
 function loopsAhead() {
   const ids = (p) => (p ? L.LETTERS.flatMap((l) => (p.workouts[l] ? [...(p.workouts[l].items || []), ...(p.workouts[l].short || [])] : [])).map((i) => baseId(i.ex)) : []);
   const now = isFree() ? [] : items().map((i) => baseId(i.ex));
-  return [...new Set([...now, ...ids(prog()), ...LOOP_PROGS.flatMap((k) => ids(db.programs[k]))])].filter((id) => LOOPS.includes(id));
+  return [...new Set([...now, ...ids(prog()), ...LOOP_PROGS.flatMap((k) => ids(db.programs[k])), ...LOOPS])].filter((id) => LOOPS.includes(id));
 }
 async function fetchLoops() {
   if (loopBusy || !("caches" in window) || !navigator.serviceWorker) return;

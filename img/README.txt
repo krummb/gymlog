@@ -35,3 +35,5 @@ Animated (0.12.0): db_bulgarian-1.webp and cable_crunch-1.webp are animated WebP
 0.40.1 (2026-12-31): the five loops are animated WebP (`<id>-loop.webp`) instead of AVIF. iPhone Safari ignores the transparency of animated AVIF (black box, jagged edges; user screenshot), desktop Chromium does not show the problem. Made from the files in 46ecd1b with Pillow: quality=60, alpha_quality=40, method=4; about 40 percent smaller than the originals.
 
 0.40.2 (2026-12-31, user idea): the five loops without transparency, on the dark picture background #1A1D22: `<id>-loop-dark.avif`, about 50 kB each instead of 290. Made from 46ecd1b with Pillow: composite each frame on (26,29,34), save as AVIF, quality=75, speed=6. In light mode the loop shows in a dark box. If --alt in css/c2.css (dark) changes, convert again.
+
+0.41.0 (2026-12-31): all 49 loops from 46ecd1b (2 MB together), made the same way. The phone stores all of them ahead. The loop opens the guide, the still stays at the bottom.
