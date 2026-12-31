@@ -595,15 +595,15 @@ function progTags(id) {
   return ls.map((l) => `<i class="ptag">${l}</i>`).join("");
 }
 // How-to text (cue, steps, mistakes) and pictures of an exercise
-function howHtml(id) {
+function howHtml(id, mid = "") { // mid goes between the cue and the steps (the loop, in the guide)
   const ex = db.exercises[id], g = GUIDES[baseId(id)];
   return g ? `
-      <p class="gcue">${esc(g.cue)}</p>
+      <p class="gcue">${esc(g.cue)}</p>${mid}
       <div class="glbl">How</div>
       <ol class="gsteps">${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       <div class="glbl bad">Common mistakes</div>
       <p class="gbad">${esc(g.mistakes)}</p>
-      ${(g.extra || []).map(([l, t]) => `<div class="glbl">${esc(l)}</div><p class="gbad ex">${esc(t)}</p>`).join("")}` : `<p class="gcue">${esc(ex.cue)}</p>`;
+      ${(g.extra || []).map(([l, t]) => `<div class="glbl">${esc(l)}</div><p class="gbad ex">${esc(t)}</p>`).join("")}` : `<p class="gcue">${esc(ex.cue)}</p>${mid}`;
 }
 // the loop (when there is one) opens the guide, full width; the still stays at the bottom. Not stored and offline = only the still
 const loopUrl = (id) => `img/${baseId(id)}-loop-dark.avif`;
@@ -1068,8 +1068,8 @@ const act = {
     if (!ui.active || ui.active === WARM) return "norender";
     const ex = db.exercises[ui.active], g = GUIDES[baseId(ui.active)];
     const per = L.perText(ex);
-    const how = howHtml(ui.active);
-    // Full-height sheet: loop first (user's choice, 31 Dec), then the text, still picture below, blank space last so the picture can be scrolled up into reach
+    const how = howHtml(ui.active, loopHtml(ui.active) + (per ? `<p class="small">${/^weight/.test(per) ? "Logged " + esc(per) : "Weight and reps are logged " + esc(per)}.</p>` : ""));
+    // Full-height sheet: cue, loop, then the steps (user's choice, 31 Dec), still picture below, blank space last so the picture can be scrolled up into reach
     const id = ui.active, s = session();
     const logged = s && s.entries[id] ? s.entries[id].sets.length : 0;
     const its = items();
@@ -1080,8 +1080,6 @@ const act = {
     const wdesc = ex.type === "timed" ? `step ${L.fmtKg(ex.step)} s` : ex.scale && JSON.stringify(ex.scale.values) === JSON.stringify(DB_SCALE.values) ? "dumbbell rack: 1–10 kg, then 12, 14 … 60 kg" : ex.scale && ex.scale.values && ex.scale.values.length ? `scale ${ex.scale.values.slice(0, 4).map(L.fmtKg).join(", ")} … ${L.fmtKg(ex.scale.values[ex.scale.values.length - 1])} ${L.unitOf(ex)}` : `step ${L.fmtKg(ex.step)} kg`;
     const gitem = its.find((i) => i.ex === id);
     ui.dialog = { title: ex.name, plan: gitem ? planParts(ex, gitem) : null, sheet: true, ok: false, body: `
-      ${loopHtml(id)}
-      ${per ? `<p class="small">${/^weight/.test(per) ? "Logged " + esc(per) : "Weight and reps are logged " + esc(per)}.</p>` : ""}
       ${how}
       <div class="glbl">Rest between sets</div>
       <div class="frow"><label for="sh_rest">Yours</label><input id="sh_rest" data-ex="${id}" type="text" inputmode="numeric" value="${fmtRest(L.restFor(db, ex))}"><span class="small">${ex.rest ? "" : "default"}</span></div>

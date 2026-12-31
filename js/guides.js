@@ -287,7 +287,7 @@ export const GUIDES = {
    "Push the floor away and stand tall, locking hips and knees out together.",
    "Lower by pushing your hips back, then bending your knees."
   ],
-  "mistakes": "rounding your lower back; jerking the bar off the floor; leaning back at the top. This is the most beginner-friendly deadlift, so it can replace the barbell version if it feels better"
+  "mistakes": "rounding your lower back; jerking the bar off the floor; leaning back at the top"
  },
  "chin_up": {
   "cue": "Underhand grip, shoulders down. Pull your chest to the bar, lower to a full hang.",
