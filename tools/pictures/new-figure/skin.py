@@ -211,7 +211,7 @@ def pose(B,hip,up,fwd,legs,arms,look=None,headc=None,bend=0,twist=0,shrug=1.,fin
     setb('head',HR,J['head'],ap('neck03',J['head']));P['head']=ap('head',(J['head']+J['head-2'])/2);P['hip']=hip
     for sd,q,c in(('L',1,'l-'),('R',-1,'r-')):
         # ---- leg
-        an,pole,ft=[np.asarray(a,float) for a in legs[sd]];h=ap('root',J[c+'upper-leg']);l1=np.linalg.norm(J[c+'knee']-J[c+'upper-leg']);l2=np.linalg.norm(J[c+'ankle']-J[c+'knee'])
+        an,pole,ft=[np.asarray(a,float) for a in legs[sd][:3]];h=ap('root',J[c+'upper-leg']);l1=np.linalg.norm(J[c+'knee']-J[c+'upper-leg']);l2=np.linalg.norm(J[c+'ankle']-J[c+'knee'])
         d=an-h;Dd=min(np.linalg.norm(d),(l1+l2)*.9995);u=nz(d);x=(l1*l1-l2*l2+Dd*Dd)/(2*Dd);n=nz(pole-u*(pole@u));kn=h+u*x+n*math.sqrt(max(0,l1*l1-x*x));an=h+u*Dd
         d1,d2=nz(kn-h),nz(an-kn);n1=nz(n-d1*(n@d1));n2=nz(n-d2*(n@d2));r1=J[c+'knee']-J[c+'upper-leg'];r2=J[c+'ankle']-J[c+'knee']
         F1=fr2(d1,n1)@fr2(r1,v3(0,0,1)).T;F2=fr2(d2,n2)@fr2(r2,v3(0,0,1)).T
@@ -219,6 +219,9 @@ def pose(B,hip,up,fwd,legs,arms,look=None,headc=None,bend=0,twist=0,shrug=1.,fin
         setb('upperleg01.'+sd,mix(S1,F1,.5),J[c+'upper-leg'],h);setb('upperleg02.'+sd,F1,J[c+'knee'],kn)
         setb('lowerleg01.'+sd,F2,J[c+'knee'],kn);setb('lowerleg02.'+sd,F2,J[c+'ankle'],an)
         ft=nz(ft);dn=nz(d2*(ft@n2)-n2*(ft@d2));dn=nz(dn-ft*(dn@ft));f0=nz((J[c+'toe-2-1']-J[c+'ankle'])*[1,0,1]);setb('foot.'+sd,fr2(ft,dn)@fr2(f0,v3(0,-1,0)).T,J[c+'ankle'],an)
+        if len(legs[sd])>3 and legs[sd][3]:      # toes bend up (degrees) when the heel lifts
+            Rt_=Ro.from_rotvec(nz(np.cross(ft,-dn))*math.radians(legs[sd][3])).as_matrix()@R['foot.'+sd]
+            for k_ in range(1,6):setb(f'toe{k_}-1.{sd}',Rt_,J[f'{c}toe-{k_}-1'],ap('foot.'+sd,J[f'{c}toe-{k_}-1']))
         P['h'+sd],P['k'+sd],P['a'+sd]=h,kn,an
         # ---- arm: shoulder blade and collarbone first
         A_=arms[sd];wr,pole,hd=[np.asarray(a,float) for a in A_[:3]];pn=np.asarray(A_[3],float) if len(A_)>3 and A_[3] is not None else -T[:,0]*q;cu=A_[4] if len(A_)>4 else .12

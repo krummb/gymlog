@@ -180,7 +180,7 @@ CAM=dict(back_extension=(-45,26),slider_lateral_push=(-14,8),one_arm_row=(-50,38
 PCH=lambda L_,s:float(np.interp(s,(0,.5,1),L_[:3]))
 def out(n,cam3,hi,both,poses,plan,q=62):
     """poses [(pose,prims)], plan [(pose, level 1, level 2, ms)]"""
-    t0=time.time();cam=fitall([(a,p,0) for a,p in poses],*cam3);m=n+'_G';C={};H=[]
+    t0=time.time();cam=tuple(cam3) if len(cam3)==6 else fitall([(a,p,0) for a,p in poses],*cam3);m=n+'_G';C={};H=[]
     for i,(a,p) in enumerate(poses):
         h=hi(i) if callable(hi) else hi
         def g(s,e,a=a,p=p):s.p[:]=list(p);return a,h
