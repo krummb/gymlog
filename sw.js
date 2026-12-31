@@ -12,8 +12,8 @@ const isImg = (url) => new URL(url).pathname.includes("/img/");
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)));
   caches.open(IMGCACHE).then((c) => Promise.allSettled(IMGS.map((u) => fetch(u, { cache: "no-cache" }).then((r) => { if (r.ok) return c.put(u, r); if (r.status === 404) return c.delete(u); }))));
-  // loops (img/<id>-loop.webp) are not fetched here, only refreshed when this phone already has them, so a corrected one arrives
-  caches.open(IMGCACHE).then((c) => c.keys().then((ks) => Promise.allSettled(ks.filter((k) => k.url.includes("-loop.")).map((k) => fetch(k.url, { cache: "no-cache" }).then((r) => { if (r.ok) return c.put(k.url, r); if (r.status === 404) return c.delete(k); })))));
+  // loops (img/<id>-loop-dark.avif) are not fetched here, only refreshed when this phone already has them, so a corrected one arrives
+  caches.open(IMGCACHE).then((c) => c.keys().then((ks) => Promise.allSettled(ks.filter((k) => k.url.includes("-loop")).map((k) => fetch(k.url, { cache: "no-cache" }).then((r) => { if (r.ok) return c.put(k.url, r); if (r.status === 404) return c.delete(k); })))));
   self.skipWaiting();
 });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION && k !== IMGCACHE).map((k) => caches.delete(k))))); self.clients.claim(); });

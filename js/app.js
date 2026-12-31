@@ -606,7 +606,7 @@ function howHtml(id) {
       ${(g.extra || []).map(([l, t]) => `<div class="glbl">${esc(l)}</div><p class="gbad ex">${esc(t)}</p>`).join("")}` : `<p class="gcue">${esc(ex.cue)}</p>`;
 }
 // the loop (when there is one) comes first, full width, with the still under it; not stored and offline = only the still
-const loopUrl = (id) => `img/${baseId(id)}-loop.webp`;
+const loopUrl = (id) => `img/${baseId(id)}-loop-dark.avif`;
 const imgsHtml = (id) => `<div class="gimgs gwrap ${LOOPS.includes(baseId(id)) ? "one" : ""}">${LOOPS.includes(baseId(id)) ? `<img class="gimg" src="${loopUrl(id)}" alt="${esc(db.exercises[id].name)}, moving picture" hidden>` : ""}<div class="guideimg ph">Image coming</div>${[1, 2].map((n) => `<img class="gimg" src="img/${baseId(id)}-${n}.webp" alt="${esc(db.exercises[id].name)}, picture ${n}" hidden>`).join("")}</div>`;
 
 function exercisesScreen() {
