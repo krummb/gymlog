@@ -124,13 +124,13 @@ MF=dict(     # F(t), camera, highlights, stills (solid, outline)
  body_wave=dict(F=wave,cam=(-20,6),hi={('glute',''):1,('quad',''):1,('delt',''):2,('calf',''):2}),
  dead_arms=dict(F=dead3,cam=(0,8),hi={('obl',''):1,('glute',''):2}),
  trunk_twist=dict(F=trunk,cam=(0,25),hi={('obl',''):1}),
- marches=dict(F=march,cam=(30,7),hi=lambda t:{('hipf','R' if t%1<.5 else 'L'):1,('abs',''):1,('glute','L' if t%1<.5 else 'R'):2}),
+ marches=dict(F=march,cam=(30,7),hi=lambda t:{('hipf','R' if t%1<.5 else 'L'):1,('abs',''):2,('glute','L' if t%1<.5 else 'R'):2}),
  light_bounces=dict(F=bounce,cam=(-28,5),hi={('calf',''):1}),
  golf_swings=dict(F=golf,cam=(0,8),hi={('obl',''):1,('lat',''):1,('glute',''):2}),
  ballet_squat=dict(F=ballet,cam=(0,8),hi={('quad',''):1,('add',''):1,('glute',''):2}),
  horse_stance=dict(F=horse,cam=(18,6),hi={('quad',''):1,('add',''):1,('glute',''):1}),
  body_tapping=dict(F=lambda t:tap(t)[0],cam=(.04,1.34,.05,.54,28,8),hi=lambda t:{k:2 for k in SPOT(t)}),
- slow_breathing=dict(F=breath,cam=(.06,1.36,0,.50,20,5),hi={('abs',''):1}),
+ slow_breathing=dict(F=breath,cam=(.04,1.36,0,.50,52,6),hi={('abs',''):1}),
 )
 def SPOT(t):
     i=int(round(t))%NT if t<=NT-1 else 0
@@ -149,7 +149,7 @@ def cyc(n,N,ms,l1,l2,F=None,ts=None):
 S_=lambda t,lag=0:abs(math.sin(2*math.pi*t-lag))
 def g2(n,**k):M_[n]=dict(F=lambda s,e:(MF[n]['F'](e),MF[n]['hi']),mk=0,cam=MF[n]['cam'],hi=MF[n]['hi'],**k);go2(n)
 def r_breath():
-    k=16;P=[(norm(dict(breath(ez(i/(k-1))))),[]) for i in range(k)];lv=lambda i:.28+.42*ez(i/(k-1));pl=[(i,lv(i),0,4000/15) for i in range(15)]+[(i,lv(i),0,400) for i in range(15,0,-1)]
+    k=16;P=[(norm(dict(breath(1.5*ez(i/(k-1))))),[]) for i in range(k)];lv=lambda i:.10+.90*ez(i/(k-1));pl=[(i,lv(i),0,4000/15) for i in range(15)]+[(i,lv(i),0,400) for i in range(15,0,-1)]
     pl=[(i,l,z,round(m)) for i,l,z,m in pl];pl[0]=pl[0][:3]+(pl[0][3]+10000-sum(x[3] for x in pl),);out('slow_breathing',MF['slow_breathing']['cam'],{('abs',''):1},False,P,pl)
 def r_tap():
     ts=[i/3 for i in range(19)]+[6+i/6 for i in range(1,6)];cyc('body_tapping',24,125,lambda t:0,lambda t:(.62 if abs(t-round(t))<.01 else .36) if t<=6 else .15,ts=ts)
@@ -163,7 +163,7 @@ RUN=dict(arm_swings=lambda:cyc('arm_swings',20,100,lambda t:.30+.28*S_(t,.45),la
  ballet_squat=lambda:g2('ballet_squat',L1=(.35,.60,.80,.80),L2=(.3,.5,.6,.6),ms=(1450,100,1350,100),f=1.,first0=True),
  body_tapping=r_tap,slow_breathing=r_breath)
 ST=dict(arm_swings=(.30,.80,Dw((-.42,.92,.60),(-.36,1.45,.70),10)),body_wave=(1,0,Dw((.52,.85,0),(.52,1.45,0))),dead_arms=(.82,.32,Dw((-.26,-.055,.2),(.26,-.055,.2),0,True)),trunk_twist=(.25,.75,Dw((-.16,.02,.1),(.16,.02,.1),0,True)),marches=(.25,0,Dw((-.42,.55,.45),(-.42,.98,.45))),
- light_bounces=(.125,None,Dw((-.28,.0,.1),(-.28,.24,.1),0,True)),golf_swings=(.30,.80,Dw((-.26,-.055,.2),(.26,-.055,.2),0,True)),ballet_squat=(1,0,Dw((.72,1.05,0),(.72,.62,0))),horse_stance=(1,None,NOA),body_tapping=(3,None,Dw((.46,1.02,.2),(.46,1.42,.1))),slow_breathing=(1,None,Dw((.27,1.15,.0),(.44,1.15,.0),0,True)))
+ light_bounces=(.125,None,Dw((-.28,.0,.1),(-.28,.24,.1),0,True)),golf_swings=(.30,.80,Dw((-.26,-.055,.2),(.26,-.055,.2),0,True)),ballet_squat=(1,0,Dw((.72,1.05,0),(.72,.62,0))),horse_stance=(1,None,NOA),body_tapping=(3,None,Dw((.46,1.02,.2),(.46,1.42,.1))),slow_breathing=(1.5,None,Dw((.38,1.15,.0),(.62,1.15,.0),0,True)))
 def still2(n):
     d=MF[n];t1,t0,ar=ST[n];hold=t0 is None;hi=d['hi'](t1) if callable(d['hi']) else d['hi'];P=[(norm(dict(d['F'](t))),[],0) for t in ((t1,) if hold else (t0,t1))];c=tuple(d['cam']) if len(d['cam'])==6 else gl.fitall(P,*d['cam'],1.13)
     draw(n,lambda s,e:(P[-1][0] if e else P[0][0],hi if e else {}),c,ar,hold);rgba(n).resize((500,500),Image.LANCZOS).save(f'out/st/{n}.png');print('ST',n,flush=True)
