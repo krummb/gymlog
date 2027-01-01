@@ -647,7 +647,12 @@ export const GUIDES = {
    "Let the bar rise slowly until you feel a stretch under your armpits."
   ],
   "mistakes": "bending the elbows into a pushdown; shrugging; rocking the whole body to move the weight",
-  "extra": [["Feeling it in the triceps instead of the lats?", "That is the most common problem, and it means the elbows are bending or the weight is too heavy. Lighter weight first: a stack that is too heavy turns the move into a pushdown. Lock the elbow angle (slightly bent) and keep it the same all the way down; the hands travel in an arc, the elbows don't bend further. Start with the bar above your forehead, hinge forward about 30 degrees, and think \"push the bar toward your hips\" while pulling your upper arms down and back to your sides. At the bottom, pause 1 s and feel the muscles under your armpits tighten (put a hand there on a light set to check). Slow return, 3 s up, to the stretch under the armpits; if you feel nothing there, reduce the weight further. A rope or straight bar are both fine; a rope lets you finish with the hands beside your thighs, which often helps."]]
+  "extra": [
+   [
+    "Feeling it in the triceps instead of the lats?",
+    "That is the most common problem, and it means the elbows are bending or the weight is too heavy. Lighter weight first: a stack that is too heavy turns the move into a pushdown. Lock the elbow angle (slightly bent) and keep it the same all the way down; the hands travel in an arc, the elbows don't bend further. Start with the bar above your forehead, hinge forward about 30 degrees, and think \"push the bar toward your hips\" while pulling your upper arms down and back to your sides. At the bottom, pause 1 s and feel the muscles under your armpits tighten (put a hand there on a light set to check). Slow return, 3 s up, to the stretch under the armpits; if you feel nothing there, reduce the weight further. A rope or straight bar are both fine; a rope lets you finish with the hands beside your thighs, which often helps."
+   ]
+  ]
  },
  "db_lateral_lunge": {
   "cue": "Big step out to the side, sit back into that hip, other leg straight. Push back to the middle. Alternative to Slider Lateral Push. (Per side.)",
@@ -924,5 +929,259 @@ export const GUIDES = {
    "Return slowly, then switch sides. If it's easy, pause 5 s or draw the elbow and knee together under you between reps."
   ],
   "mistakes": "arching the lower back; hips rotating open; lifting the leg higher than the back; rushing. Stop at any sharp pain"
+ },
+ "arm_swings": {
+  "cue": "Stand loose. Swing one arm up in front as the other goes back, like pendulums. The hips turn and drive the arms.",
+  "steps": [
+   "Feet hip-width, knees soft, arms heavy.",
+   "Turn your hips a little from side to side.",
+   "Let the arms follow: one swings forward and up toward the forehead, the other back past the hip. Then change.",
+   "Start small. Let the swing grow by itself."
+  ],
+  "mistakes": "lifting the arms with the shoulders; shrugging; leaning back at the top"
+ },
+ "body_wave": {
+  "cue": "Sink through ankles, knees and hips with the arms down, then rise and let the arms float up overhead.",
+  "steps": [
+   "Feet hip-width. Bend ankles, knees and hips a little, back flat, arms hanging in front of the knees.",
+   "Push the floor away and stand up. The arms swing up in front and overhead.",
+   "Finish tall, squeezing the glutes lightly. Coming up on the toes is fine.",
+   "Let the arms fall and sink into the next one. About 3 s each."
+  ],
+  "mistakes": "pushing the hips forward and bending the low back at the top; rounding the back at the bottom; rushing"
+ },
+ "dead_arms": {
+  "cue": "Turn from the hips, side to side. The arms hang like ropes and wrap around you.",
+  "steps": [
+   "Feet a bit wider than your hips, knees soft, arms completely loose.",
+   "Turn hips and chest to the right and let the back heel lift. The arms swing around: one hand lands softly on the front of the shoulder, the other behind the hip.",
+   "Turn back through the middle to the left.",
+   "Find an easy rhythm."
+  ],
+  "mistakes": "feet glued to the floor, so the knees or the low back take the twist; throwing the arms; hitting hard"
+ },
+ "trunk_twist": {
+  "cue": "Knees soft, slight lean forward, forearms up in front of the chest. Turn the chest slowly from side to side.",
+  "steps": [
+   "Feet wider than shoulders, knees bent a little, back flat, leaning slightly forward from the hips.",
+   "Hold the forearms level in front of the chest, shoulders down.",
+   "Turn the chest to one side until it stops by itself, then to the other. About 2 s each way.",
+   "Hips may follow a little."
+  ],
+  "mistakes": "jerking the elbows back; twisting only in the low back; turning the knees inwards"
+ },
+ "marches": {
+  "cue": "Open the arms wide, then bring one knee up and both hands down to the thigh. Change legs.",
+  "steps": [
+   "Stand tall, arms open to the sides, chest open.",
+   "Lift one knee to about hip height and bring the hands down to pat the thigh.",
+   "Put the foot down, open the arms again, and change legs.",
+   "Slow enough to be steady: this is also balance practice."
+  ],
+  "mistakes": "bending the back down to meet the knee; leaning back; stamping"
+ },
+ "light_bounces": {
+  "cue": "Loose body, soft knees. Bounce by lifting only the heels. Shoulders and hands heavy.",
+  "steps": [
+   "Feet hip-width, arms hanging.",
+   "Lift the heels a little and let them drop softly, about two per second.",
+   "Keep the toes on the floor the whole time.",
+   "Shake out the hands and shoulders while you bounce. Shifting left and right is fine."
+  ],
+  "mistakes": "jumping; hard heels; stiff knees; clenched jaw or shoulders"
+ },
+ "golf_swings": {
+  "cue": "Swing both arms loosely from one side to the other, up over the shoulder. Hips, chest and head turn together.",
+  "steps": [
+   "Feet wider than your hips, knees soft.",
+   "Swing the arms down and across, then up to one side. Turn hips, chest and head with them, and let the back heel lift.",
+   "Swing down through the middle and up to the other side.",
+   "Half speed the first 20 s."
+  ],
+  "mistakes": "keeping the back foot flat, so the knee twists; leaning back at the end; whipping the arms"
+ },
+ "ballet_squat": {
+  "cue": "Wide stance, toes out. Sink straight down with the arms crossing low, rise with the arms crossing overhead.",
+  "steps": [
+   "Feet wider than shoulders, toes turned out about 30-40 degrees.",
+   "Sink straight down, chest up, knees over the toes. Let the hands cross low in front of you.",
+   "Stop with the thighs well above level.",
+   "Stand up and let the arms cross overhead. About 3 s each."
+  ],
+  "mistakes": "bending forward; knees falling inwards; going deep and fast"
+ },
+ "horse_stance": {
+  "cue": "Wide stance, toes forward, sink and hold. Back upright, knees over the toes. Breathe.",
+  "steps": [
+   "Start with the feet together and walk them out, about twice shoulder-width.",
+   "Toes forward or slightly out, whichever feels better in the knees.",
+   "Sink until the thighs start working, back upright, tail slightly tucked.",
+   "Hold 30 s with calm breathing, hands together in front of the chest."
+  ],
+  "mistakes": "knees falling inwards; leaning forward; holding the breath; going so low that the back rounds"
+ },
+ "body_tapping": {
+  "cue": "Loose fists or flat hands. Tap lightly along your arms, chest, hips and legs. Relax what you tap.",
+  "steps": [
+   "Tap from one hand up the arm to the shoulder and chest. Change arms. About 15 s each.",
+   "Tap hips and buttocks, then down the outside of the legs and up the inside. About 30 s.",
+   "Bend the knees when you reach down."
+  ],
+  "mistakes": "tapping hard; tapping the spine, the kidneys or the back of the knees; tense shoulders"
+ },
+ "slow_breathing": {
+  "cue": "Stand or sit. In through the nose for 4 s, out for 6 s. Shoulders down.",
+  "steps": [
+   "One hand on the belly, one on the chest.",
+   "Breathe in for 4 s and feel the lower hand move.",
+   "Breathe out for 6 s. About six breaths in a minute.",
+   "Shorter is fine if it feels strained."
+  ],
+  "mistakes": "lifting the shoulders; taking too big breaths"
+ },
+ "thread_needle": {
+  "cue": "On hands and knees, slide one arm under your chest until the shoulder rests on the floor. Hips stay over the knees. Breathe. (Per side.)",
+  "steps": [
+   "Hands under shoulders, knees under hips, on a mat.",
+   "Lift your right hand and slide it to the left, under your chest and behind your left hand, palm up.",
+   "Let the right shoulder and the side of your head come down to the floor. The left hand stays on the floor and helps carry the weight.",
+   "Breathe out and turn your chest a little more to the left. You should feel it between the shoulder blades. Hold 30 s.",
+   "Push the left hand into the floor to come back up, then switch sides."
+  ],
+  "mistakes": "resting your weight on the neck; hips sliding sideways or back to the heels; forcing the twist; holding the breath",
+  "extra": [
+   [
+    "Livelier version",
+    "between holds, reach the same arm up to the ceiling and follow it with your eyes, then thread it under again. 6-8 slow reps."
+   ]
+  ]
+ },
+ "adductor_rock_back": {
+  "cue": "On one knee and both hands, other leg straight out to the side. Rock your hips back until the inner thigh pulls, then forward again. (Per side.)",
+  "steps": [
+   "Start on hands and knees, with a pad under the knee.",
+   "Stretch your right leg straight out to the side, in line with your left knee, whole foot on the floor, toes forward.",
+   "Keep your back flat and push your hips back toward your left heel until you feel the right inner thigh.",
+   "Pause for 2 s, then rock forward. Finish all reps, then switch sides."
+  ],
+  "mistakes": "rounding the low back to get further; the straight leg drifting backwards; bouncing at the end"
+ },
+ "hip_switch_90_90": {
+  "cue": "Sit with both knees bent 90 degrees, both pointing the same way. Swing the knees over to the other side, heels staying in place. (One switch each way = one rep per side.)",
+  "steps": [
+   "Sit on the floor, feet wider than your hips, hands on the floor behind you.",
+   "Let both knees fall to the right: the front leg and the back leg each make a 90 degree angle.",
+   "Sit tall for 2 s. You should feel it in the front leg's buttock and inside the back hip.",
+   "Lift both knees and let them fall to the left, turning on your heels. Go slowly."
+  ],
+  "mistakes": "collapsing backwards; forcing the knees to the floor; moving fast. A twist in the knee means lean back more on your hands"
+ },
+ "worlds_greatest_stretch": {
+  "cue": "Long lunge, hand on the floor inside the front foot, other arm turned up to the ceiling. Slow, follow the hand with your eyes. (Per side.)",
+  "steps": [
+   "Step your right foot into a long lunge, back leg nearly straight, on the ball of the back foot.",
+   "Put your left hand on the floor, inside and level with the right foot.",
+   "Drop your right elbow toward the floor beside the foot, breathe out.",
+   "Turn your chest to the right and reach the right arm to the ceiling. Hold 2-3 s.",
+   "Bring the hand down. Finish all reps, then switch sides."
+  ],
+  "mistakes": "front heel lifting; front knee falling inwards; turning only the arm, not the chest; back knee sagging. Too hard: rest the back knee on the floor",
+  "extra": [
+   [
+    "Wrist",
+    "if the wrist complains, put the weight on a fist or a dumbbell handle."
+   ]
+  ]
+ },
+ "downward_dog": {
+  "cue": "Hands and feet on the floor, hips high, body like an upside-down V. Push the floor away, long back, heels reaching down.",
+  "steps": [
+   "Start on hands and knees, hands shoulder-width, fingers spread.",
+   "Tuck your toes and lift your hips up and back.",
+   "Bend the knees a little and make the back long first. Then straighten the legs as far as the back stays flat.",
+   "Let the heels sink toward the floor. They don't have to reach it. Head between the arms. Hold 30 s."
+  ],
+  "mistakes": "rounding the back to get the legs straight; shoulders up at the ears; weight hanging in the wrists. Short hamstrings: keep the knees bent, that is right for now",
+  "extra": [
+   [
+    "Wrist",
+    "if the wrists complain, put the hands on a bench or a wall instead."
+   ]
+  ]
+ },
+ "doorway_chest_stretch": {
+  "cue": "Forearms on the door frame, elbows at shoulder height. Step through until the chest pulls. Ribs down.",
+  "steps": [
+   "Stand in a doorway, forearms against the frame on each side, elbows bent 90 degrees and level with your shoulders or slightly lower.",
+   "Step one foot forward through the door.",
+   "Lean your whole body forward until you feel the stretch across the chest. Hold 30 s, breathing out slowly."
+  ],
+  "mistakes": "arching the low back instead of leaning; elbows above the shoulders; pushing into a pinch at the front of the shoulder"
+ },
+ "chest_supported_row": {
+  "cue": "Chest on an incline bench, arms hanging. Pull the elbows back toward your hips, squeeze the shoulder blades, lower slowly.",
+  "steps": [
+   "Set a bench to about 30-45 degrees. Lie with your chest on the pad, chin just over the top edge, feet on the floor.",
+   "Hold a dumbbell in each hand, arms straight down, palms facing each other.",
+   "Pull the elbows back toward your hips, forearms hanging straight down. Pause 1 s.",
+   "Lower over 2 s to straight arms."
+  ],
+  "mistakes": "lifting the chest off the pad; shrugging; swinging the dumbbells back toward the hips with the forearms"
+ },
+ "suitcase_carry": {
+  "cue": "One dumbbell at your side, like a suitcase. Walk tall and level, as if you carried nothing. (Per side.)",
+  "steps": [
+   "Pick up one dumbbell with a flat back, arm straight at your side.",
+   "Stand tall: shoulders level, ribs down.",
+   "Walk with slow, short steps for 30 s, turning when needed. The side without the weight does most of the work.",
+   "Put it down with control, then switch hands."
+  ],
+  "mistakes": "leaning away from the weight or toward it; shrugging; rushing. If you can't stay upright, it's too heavy",
+  "extra": [
+   [
+    "Grip",
+    "stop if the fingers or wrist complain."
+   ]
+  ]
+ },
+ "cossack_squat": {
+  "cue": "Wide stance. Sit down over one leg, the other leg straight. Heel down, chest up. Then the other side.",
+  "steps": [
+   "Stand about twice shoulder-width, toes slightly out. Hold a rack or post at first.",
+   "Shift your weight over the right leg and sit back and down. The left leg stays straight and its toes may turn up.",
+   "Go only as deep as the right heel stays down and the knee follows the toes.",
+   "Push through the whole right foot back to the middle, then go left."
+  ],
+  "mistakes": "heel lifting; knee falling inwards; rounding the back to get deeper; dropping into the bottom"
+ },
+ "lateral_step_down": {
+  "cue": "Stand on one leg on a low step. Lower the other heel to the floor beside it over 3 s, touch lightly, stand up again. (Per leg.)",
+  "steps": [
+   "Stand sideways on a 10-15 cm step, one leg on the step, the other hanging free beside it.",
+   "Push your hips back a little and bend the standing knee slowly.",
+   "Tap the floor with the free heel, without putting weight on it.",
+   "Stand up by pushing through the whole standing foot. Finish all reps, then switch."
+  ],
+  "mistakes": "knee falling inwards; hip dropping on the free side; dropping the last bit; pushing off the floor foot"
+ },
+ "cable_woodchop": {
+  "cue": "Handle high at one side. Pull it down across your body to the opposite hip, arms long. Turn hips and chest together. (Per side.)",
+  "steps": [
+   "Set the pulley above head height. Stand side-on, an arm's length away, feet wider than your shoulders.",
+   "Hold the handle with both hands, arms almost straight, up toward the pulley.",
+   "Turn your chest and hips and pull the handle down across your body to the far hip. The back foot may turn on its toes.",
+   "Return over 2 s. Finish all reps, then switch sides."
+  ],
+  "mistakes": "pulling with the arms; twisting only the low back while the hips stand still; going too heavy"
+ },
+ "sl_calf_raise": {
+  "cue": "Ball of one foot on a step, heel hanging. Rise as high as you can, pause, lower slowly below the step. (Per leg.)",
+  "steps": [
+   "Stand on a step with the ball of one foot, the other foot off the floor. Hold on to something for balance.",
+   "Rise straight up over the big toe and second toe. Pause 1 s.",
+   "Lower over 3 s until the heel is below the step.",
+   "Finish all reps, then switch. When 15 are easy, hold a dumbbell."
+  ],
+  "mistakes": "short range; ankle rolling outwards; bouncing; bending the knee to help"
  }
 };

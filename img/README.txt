@@ -37,3 +37,5 @@ Animated (0.12.0): db_bulgarian-1.webp and cable_crunch-1.webp are animated WebP
 0.40.2 (2026-12-31, user idea): the five loops without transparency, on the dark picture background #1A1D22: `<id>-loop-dark.avif`, about 50 kB each instead of 290. Made from 46ecd1b with Pillow: composite each frame on (26,29,34), save as AVIF, quality=75, speed=6. In light mode the loop shows in a dark box. If --alt in css/c2.css (dark) changes, convert again.
 
 0.41.0 (2026-12-31): all 49 loops from 46ecd1b (2 MB together), made the same way. The phone stores all of them ahead. The loop opens the guide, the still stays at the bottom.
+
+0.42.0 (2027-01-01): Morning Flow (11 stills, 10 loops, commit 03643ba) and the 31 Dec set (12 stills, 22 loops, one loop2, commit 91ff031), delivered ready converted. `<id>-loop2-dark.avif` = second angle, listed in LOOPS2 in js/loops.js.

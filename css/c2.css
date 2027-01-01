@@ -416,3 +416,10 @@ footer .drives .drive.dfree { flex-basis:40px; }
 .overlay.live .lmin + .x { margin-left:0; }
 /* 0.40.0: guide with a moving picture: loop and still full width under each other */
 .gimgs.one { grid-template-columns:minmax(0,1fr); }
+/* 0.42.0: loop in the live timer, flow program */
+.limg { width:min(100%, 44dvh); aspect-ratio:1; align-self:center; margin:4px auto 0; background:#1A1D22; display:block; }
+.lflow .lbig { font-size:min(24vw, 110px); }
+.lcue { font-size:16px; line-height:1.35; color:var(--purple); font-weight:bold; }
+.lrow { display:flex; gap:8px; width:100%; }
+.lrow .btn { flex:2; } .lrow .btn + .btn { flex:1; }
+.overlay.live.hiviz .lcue { color:#000; } .overlay.live.hizgrn .lcue { color:#fff; }

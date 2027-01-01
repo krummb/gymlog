@@ -107,6 +107,31 @@ export const extraExercises = {
   wrist_curl:           { name: "DB Wrist Curl", type: "weight", scale: DB_SCALE, step: 1, per: "hand", rest: 40, start: 2 },
   reverse_wrist_curl:   { name: "DB Reverse Wrist Curl", type: "weight", scale: DB_SCALE, step: 1, per: "hand", rest: 40, start: 1 },
   forearm_rotation:     { name: "DB Forearm Rotation", type: "weight", scale: DB_SCALE, step: 1, per: "side", rest: 40, start: 2 },
+  // Morning Flow MF1 (2027-01-01, morning-flow-program.md)
+  arm_swings: { name: "Arm Swings", type: "timed", fixed: true, noKg: true, step: 5, rest: 10, live: "Move" },
+  body_wave: { name: "Body Wave", type: "timed", fixed: true, noKg: true, step: 5, rest: 10, live: "Move" },
+  dead_arms: { name: "Dead Arms", type: "timed", fixed: true, noKg: true, step: 5, rest: 10, live: "Move" },
+  trunk_twist: { name: "Trunk Twist", type: "timed", fixed: true, noKg: true, step: 5, rest: 10, live: "Move" },
+  marches: { name: "Marches", type: "timed", fixed: true, noKg: true, step: 5, rest: 10, live: "Move" },
+  light_bounces: { name: "Light Bounces", type: "timed", fixed: true, noKg: true, step: 5, rest: 10, live: "Move" },
+  golf_swings: { name: "Golf Swings", type: "timed", fixed: true, noKg: true, step: 5, rest: 10, live: "Move" },
+  ballet_squat: { name: "Ballet Squat", type: "timed", fixed: true, noKg: true, step: 5, rest: 10, live: "Move" },
+  horse_stance: { name: "Horse Stance", type: "timed", fixed: true, noKg: true, step: 5, rest: 10, live: "Hold" },
+  body_tapping: { name: "Body Tapping", type: "timed", fixed: true, noKg: true, step: 5, rest: 10, live: "Move" },
+  slow_breathing: { name: "Slow Breathing", type: "timed", fixed: true, noKg: true, step: 5, rest: 10, live: "Breathe" },
+  // Spare exercises, in no program (2027-01-01, stock-exercise-how-tos.md)
+  thread_needle:        { name: "Thread the Needle", type: "timed", fixed: true, noKg: true, step: 5, per: "side", rest: 10, live: "Stretch" },
+  adductor_rock_back:   { name: "Adductor Rock-Back", type: "bodyweight", step: 2.5, per: "side", sides: false, rest: 10 },
+  hip_switch_90_90:     { name: "90/90 Hip Switch", type: "bodyweight", step: 2.5, per: "side", sides: false, rest: 30 },
+  worlds_greatest_stretch: { name: "World's Greatest Stretch", type: "bodyweight", step: 2.5, per: "side", sides: false, rest: 5 },
+  downward_dog:         { name: "Downward Dog", type: "timed", fixed: true, noKg: true, step: 5, rest: 30, live: "Stretch" },
+  doorway_chest_stretch: { name: "Doorway Chest Stretch", type: "timed", fixed: true, noKg: true, step: 5, rest: 30, live: "Stretch" },
+  chest_supported_row:  { name: "Chest-Supported DB Row", type: "weight", scale: DB_SCALE, step: 1, per: "hand", rest: 90, start: 10 },
+  suitcase_carry:       { name: "Suitcase Carry", type: "timed", fixed: true, scale: DB_SCALE, step: 1, per: "side", rest: 50, start: 14, live: "Walk" },
+  cossack_squat:        { name: "Cossack Squat", type: "bodyweight", step: 2.5, per: "side", sides: false, rest: 75 },
+  lateral_step_down:    { name: "Lateral Step-Down", type: "bodyweight", step: 2.5, per: "leg", rest: 60 },
+  cable_woodchop:       { name: "Cable Woodchop (High to Low)", type: "weight", step: 2.5, per: "side", rest: 50, start: 7.5 },
+  sl_calf_raise:        { name: "Single-Leg Calf Raise", type: "bodyweight", step: 2.5, per: "leg", rest: 50 },
   finger_extension:     { name: "Band Finger Extension", type: "bodyweight", step: 2.5, rest: 30 },
   ball_leg_curl:        { name: "Stability Ball Leg Curl", type: "bodyweight", step: 2.5, rest: 75 },
   seated_leg_curl:      { name: "Mx Seated Leg Curl", type: "weight", step: 2.5, rest: 75 },
@@ -166,4 +191,11 @@ export const seedSettings = {
   restSec: 120, // rest between exercises (after an exercise's last set); rest between sets is per exercise
   prepSec: 10,  // live hold timer: get-ready time
   theme: "c2",
+};
+
+// Morning Flow (MF1): one round, runs by itself (program.flow)
+export const morningWorkouts = {
+  A: { name: "Morning Flow",
+    items: [it("arm_swings", 1, 60, 60), it("body_wave", 1, 60, 60), it("dead_arms", 1, 60, 60), it("trunk_twist", 1, 60, 60), it("marches", 1, 60, 60), it("light_bounces", 1, 45, 45), it("golf_swings", 1, 60, 60), it("ballet_squat", 1, 45, 45), it("horse_stance", 1, 30, 30), it("body_tapping", 1, 60, 60), it("slow_breathing", 1, 60, 60)],
+    short: [it("arm_swings", 1, 45, 45), it("body_wave", 1, 60, 60), it("dead_arms", 1, 60, 60), it("ballet_squat", 1, 45, 45), it("slow_breathing", 1, 60, 60)] },
 };

@@ -2,7 +2,7 @@
 // Later: same shape in Firestore (users/{uid}/exercises, workouts, sessions, settings),
 // so only this file changes when we switch.
 import { GUIDES } from "./guides.js";
-import { SEED_VERSION, PROGRAM_VERSION, DB_SCALE, seedExercises, extraExercises, skatingWorkouts, skatingShort, recoveryWorkouts, homeWorkouts, seedWorkouts, seedSettings } from "./seed.js";
+import { SEED_VERSION, PROGRAM_VERSION, DB_SCALE, seedExercises, extraExercises, skatingWorkouts, skatingShort, recoveryWorkouts, homeWorkouts, morningWorkouts, seedWorkouts, seedSettings } from "./seed.js";
 
 const KEY = "gymlog.v1";
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -13,6 +13,7 @@ function newEx(e, id) {
   const x = { ...rest, note: "", last: null };
   if (GUIDES[id]) x.cue = GUIDES[id].cue;
   if (start != null) x.last = baseline(x, start);
+  if (start != null && x.type === "timed" && x.fixed && !x.noKg) x.last = { ...x.last, kg: start, sets: [], top: 30 }; // a carry: start is the weight, not the seconds
   return x;
 }
 const baseline = (ex, v) => ({ date: new Date().toISOString(), kg: ex.type === "timed" ? null : v, sets: [{ kg: ex.type === "timed" ? null : v, reps: ex.type === "timed" ? v : 0 }], top: ex.type === "timed" ? v : 0, baseline: true });
@@ -334,6 +335,11 @@ function migrate(db) {
       for (const i of l) if (i.ex === "deadlift") i.ex = "trap_bar_deadlift";
     if (db.exercises.copenhagen_long) db.exercises.copenhagen_long.cue = GUIDES.copenhagen_long.cue;
     db.progRev = Math.max(db.progRev || 0, 22);
+  }
+  if ((db.progRev || 0) < 23) {
+    // 23 (2027-01-01, skating chat): new program MF1 "Morning Flow", full and short. flow = the live timer runs from exercise to exercise by itself
+    if (!db.programs.mf1) db.programs.mf1 = { name: "Morning Flow", code: "MF1", flow: true, prepSec: 10, restBetween: 10, noWarmup: true, workouts: clone(morningWorkouts) };
+    db.progRev = Math.max(db.progRev || 0, 23);
   }
   linkActive(db);
   return db;

@@ -2,9 +2,9 @@ import { load, save, exportJson, importJson, mergeData, missingSessions } from "
 import * as L from "./logic.js";
 import { GUIDES } from "./guides.js";
 import * as Sync from "./sync.js";
-import { ALTS, CATS, CAT_ORDER, REST_TEXT } from "./alts.js";
+import { ALTS, CATS, CAT_ORDER, REST_TEXT, DEFS } from "./alts.js";
 import { DB_SCALE } from "./seed.js";
-import { LOOPS } from "./loops.js";
+import { LOOPS, LOOPS2 } from "./loops.js";
 import { ask, cAlert, cConfirm, cPrompt } from "./dlg.js";
 
 let db = load();
@@ -205,7 +205,7 @@ function today() {
   });
 
   const allClosed = doneCount === its.length;
-  const modeRow = s && !allClosed ? modeSwitch() : "";
+  const modeRow = (s || noWarmProg()) && !allClosed ? modeSwitch() : "";
   const fin = allClosed || s ? `<button class="btn finish ${allClosed ? "primary" : ""}" data-act="finish">${isFree() ? "Finish misc workout" : allClosed ? "Finish workout " + ui.letter : "Finish workout early"}</button>` : "";
   const dt = ui.active === WARM ? warmDetail() : ui.active ? detail() : { top: "", info: "" };
   // Phone sits in a pouch, only the top ~4/7 of the screen is reachable: controls first, reading next, the list last.
@@ -330,7 +330,8 @@ const MFIELDS_BY = {
 };
 // fields for a machine, plus any older field already filled in that the set leaves out (never hide saved data)
 const mfieldsFor = (m) => { const set = MFIELDS_BY[m.type] || []; return [...set, ...MFIELDS.filter(([f]) => m[f] && !set.some(([g]) => g === f))]; };
-const AUTO_END = ["single_leg_balance", "copenhagen_short", "copenhagen_long", "side_plank", "hip_flexor_stretch", "neck_iso", "plank", "skating_crouch_hold", "cardio_4x4", "glute_bridge_hold", "figure4_stretch", "supine_hamstring", "calf_stretch", "childs_pose"];
+const AUTO_END = ["single_leg_balance", "copenhagen_short", "copenhagen_long", "side_plank", "hip_flexor_stretch", "neck_iso", "plank", "skating_crouch_hold", "cardio_4x4", "glute_bridge_hold", "figure4_stretch", "supine_hamstring", "calf_stretch", "childs_pose",
+  "arm_swings", "body_wave", "dead_arms", "trunk_twist", "marches", "light_bounces", "golf_swings", "ballet_squat", "horse_stance", "body_tapping", "slow_breathing", "thread_needle", "downward_dog", "doorway_chest_stretch", "suitcase_carry"];
 // timed holds that end by themselves at the goal (exercise.autoEnd overrides; dead hang, Z2 and the walk count up until Stop)
 const isAuto = (id) => { const e = db.exercises[id]; return !!e && e.type === "timed" && (e.autoEnd != null ? e.autoEnd : AUTO_END.includes(baseId(id))); };
 // 0.29.0: the logged time can be corrected by hand (easy cardio first; extend this list later)
@@ -354,7 +355,9 @@ const fmtClock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2
 
 const hasShort = () => !!(workout().short && workout().short.length);
 const isShort = () => { const s = session(); return hasShort() && (s ? !!s.short : !!ui.short); };
-const shortToday = () => L.shortDay(prog());
+const shortToday = () => L.shortDay(prog()) || !!(prog().flow && prog().lastShort); // a flow program opens on the version used last time
+// 0.42.0: flow program (MF1): the live timer goes from exercise to exercise by itself, with its own get-ready time and sound
+const flowOn = () => !isFree() && !!(prog() && prog().flow);
 // Full / Short switch (only when the PT has written a short version of this workout)
 function modeSwitch() {
   if (!hasShort()) return "";
@@ -607,7 +610,8 @@ function howHtml(id, mid = "") { // mid goes between the cue and the steps (the 
 }
 // the loop (when there is one) opens the guide, full width; the still stays at the bottom. Not stored and offline = only the still
 const loopUrl = (id) => `img/${baseId(id)}-loop-dark.avif`;
-const loopHtml = (id) => (LOOPS.includes(baseId(id)) ? `<div class="gimgs one"><img class="gimg" src="${loopUrl(id)}" alt="${esc(db.exercises[id].name)}, moving picture" hidden></div>` : "");
+const loopUrls = (id) => [loopUrl(id), ...(LOOPS2.includes(baseId(id)) ? [`img/${baseId(id)}-loop2-dark.avif`] : [])];
+const loopHtml = (id) => (LOOPS.includes(baseId(id)) ? `<div class="gimgs one">${loopUrls(id).map((u) => `<img class="gimg" src="${u}" alt="${esc(db.exercises[id].name)}, moving picture" hidden>`).join("")}</div>` : "");
 const imgsHtml = (id) => `<div class="gimgs gwrap ${LOOPS.includes(baseId(id)) ? "one" : ""}"><div class="guideimg ph">Image coming</div>${[1, 2].map((n) => `<img class="gimg" src="img/${baseId(id)}-${n}.webp" alt="${esc(db.exercises[id].name)}, picture ${n}" hidden>`).join("")}</div>`;
 
 function exercisesScreen() {
@@ -705,7 +709,7 @@ function dialog() {
 let liveT = null, actx = null, wakeLock = null, lastBeep = null;
 function beepInit() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} }
 function beep(f = 880, d = 0.12) {
-  if (!actx || !db.settings.beeps) return;
+  if (!actx || !(flowOn() ? prog().sound !== false : db.settings.beeps)) return;
   try { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; g.gain.value = 0.25; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch (e) {}
 }
 async function wake(on) {
@@ -720,9 +724,37 @@ function liveGo(phase, sec, endAt) {
   liveRaise();
   const lv = ui.live; lv.phase = phase; lv.t = Date.now(); lv.end = sec ? lv.t + sec * 1000 : null; lastBeep = null;
   if (phase === "rest") lv.restSec = sec;
+  if (phase === "prep" || phase === "hold") loadLoop(lv.ex);
   if (phase === "prep") lv.end = endAt || lv.t + lv.prep * 1000;
   if (phase === "hold") { lv.goalHit = false; beep(1046, 0.35); }
   saveLive(); render(); liveTick();
+}
+// The live view shows the loop under the clock. At the start of a hold it gets a fresh copy, so it starts from its first
+// frame together with the timer (Slow Breathing: 4 s in, 6 s out).
+const loopBlobs = {}; let liveUrl = null;
+function loadLoop(ex) {
+  const id = baseId(ex); if (!LOOPS.includes(id) || loopBlobs[id]) return;
+  fetch(loopUrl(id)).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) loopBlobs[id] = b; }).catch(() => {});
+}
+function liveImg() {
+  const lv = ui.live, id = baseId(lv.ex), has = LOOPS.includes(id), still = `img/${id}-1.webp`;
+  if ((!has && !flowOn()) || !["setup", "prep", "hold"].includes(lv.phase)) return "";
+  let src = has ? loopUrl(id) : still;
+  if (has && lv.phase === "hold" && loopBlobs[id]) {
+    const k = id + lv.t;
+    if (!liveUrl || liveUrl.k !== k) { if (liveUrl) URL.revokeObjectURL(liveUrl.u); liveUrl = { k, u: URL.createObjectURL(loopBlobs[id]) }; }
+    src = liveUrl.u;
+  }
+  return `<img class="limg" src="${src}" alt="" onerror="this.onerror=null;this.src='${still}'">`;
+}
+// Flow: on to the next open exercise (after this one, else the first left), or finished
+function flowNext() {
+  const lv = ui.live, s = session(), its = items(), open = (i) => L.itemState(s, i).status === "todo", k = its.findIndex((i) => i.ex === lv.ex);
+  const n = its.slice(k + 1).find(open) || its.find(open);
+  ui.restEnd = null;
+  if (!n) { lv.phase = "done"; beep(1046, 0.5); saveLive(); render(); return; }
+  setActive(n.ex); const d = draftFor(n); lv.ex = n.ex; lv.goal = d.reps; lv.kg = d.kg || 0;
+  liveGo(lv.prep ? "prep" : "hold");
 }
 function liveClose() { clearTimeout(liveT); wake(false); ui.live = null; saveLive(); }
 // 0.31.0: the running live timer is kept on the device, so closing the app or a locked screen killing it
@@ -780,6 +812,7 @@ function liveStop(auto) {
   if (ui.draft && ui.draft.ex === lv.ex) ui.draft.kg = lv.kg;
   const r = logSet(item, lv.kg, held); if (!r) { liveClose(); render(); return; }
   lv.held = held;
+  if (r.done && flowOn()) { beep(660, 0.25); flowNext(); return; }
   if (r.done) { if (isMachine(lv.ex)) ui.mopen[lv.ex] = true; lv.phase = "done"; ui.restEnd = null; beep(660, 0.25); if (auto) render(); }
   else {
     const ex = db.exercises[lv.ex], n = r.done ? 0 : L.itemState(session(), item).sets.length;
@@ -790,6 +823,7 @@ function liveStop(auto) {
 }
 // Blue button text on Today: set number only, never the side
 function liveLabel(ex, item, n) {
+  if (flowOn()) return items().some((i) => L.itemState(session(), i).status !== "todo") ? "▶ Continue the flow" : "▶ Start the flow";
   const g = L.grp(ex), no = L.setNoOf(ex, n), of = `<span class="of">(of ${L.setsOf(ex, item)})</span>`;
   return `▶ Set ${no} ${of} · live timer`;
 }
@@ -806,8 +840,19 @@ function liveView() {
   const st = (f, label, val) => `<div class="lstep"><span class="lcap">${label}</span><div class="sr">
       <button class="btn sq" data-act="livestep" data-f="${f}" data-v="-1" aria-label="Less ${label}">${I.minus}</button>${f === "kg" ? `<div class="val">${val}</div>` : `<button class="val vtap" data-act="livetype" data-v="${f}" aria-label="Type ${label}">${val}</button>`}
       <button class="btn sq" data-act="livestep" data-f="${f}" data-v="1" aria-label="More ${label}">${I.plus}</button></div></div>`;
+  const flow = flowOn(), its = items(), fk = its.findIndex((i) => i.ex === lv.ex), mins = Math.round(its.reduce((t, i) => t + i.min + (prog().prepSec ?? 10), 0) / 60);
   let main = "";
-  if (lv.phase === "setup") main = `${side}
+  if (flow && lv.phase === "setup") main = `<div class="lsub">${its.length} exercises · about ${mins} min. Runs by itself to the end.</div>
+      ${modeSwitch()}
+      ${st("prep", "Get ready", `<b>${lv.prep}</b><i>s</i>`)}
+      <button class="btn" data-act="flowsound">Sound: ${prog().sound !== false ? "on" : "off"}</button>
+      <button class="btn primary lbtn" data-act="livestart">▶ Start</button>`;
+  else if (flow && lv.phase === "prep") main = `<div class="lphase prep">Next: ${esc(ex.name)}</div><div class="lbig prep" id="livebig"></div>
+      <div class="lcue">${esc(GUIDES[lv.ex] ? GUIDES[lv.ex].cue : ex.cue)}</div>
+      <div class="lrow"><button class="btn lbtn" data-act="liveskiprest">Start now</button><button class="btn lbtn" data-act="flowskip">Skip</button></div>`;
+  else if (flow && lv.phase === "done") main = `<div class="lphase over">${esc(prog().name)} done</div><div class="lsub">${its.filter((i) => L.itemState(s, i).status === "done").length} of ${its.length} exercises</div>
+      <button class="btn primary lbtn" data-act="flowfinish">Finish workout</button>`;
+  else if (lv.phase === "setup") main = `${side}
       ${st("prep", "Get ready", `<b>${lv.prep}</b><i>s</i>`)}
       ${st("goal", ex.live || "Hold", lv.goal >= 120 ? `<b>${fmtClock(lv.goal)}</b>` : `<b>${lv.goal}</b><i>s</i>`)}
       ${ex.fixed && !ex.noKg ? st("kg", "Added weight", `<i>+</i><b>${L.fmtKg(lv.kg)}</b><i>${L.unitOf(ex)}</i>`) : ""}
@@ -822,9 +867,9 @@ function liveView() {
       ${isInterval(lv.ex) ? intervalBox(lv.ex, sets.length - 1, "Last interval") : ""}${isMachine(lv.ex) ? machWrap(lv.ex, machinePanel(lv.ex, L.openSession(db)), L.openSession(db)) : ""}${todayRow(lv.ex)}
       <button class="btn primary lbtn" data-act="liveclose">Next exercise</button>`;
   return `<div class="overlay live"><div class="win">
-    <div class="title">${esc(ex.name)} · set ${setNo} of ${of}${sideTxt ? " · " + esc(sideTxt.toLowerCase()) : ""}${["hold", "rest"].includes(lv.phase) ? '<button class="x lmin" data-act="livemin" aria-label="Minimise, show Today">–</button>' : ""}<button class="x" data-act="liveclose" aria-label="Close">×</button></div>
-    <div class="detail lbody">${main}
-      ${sets.length ? `<div class="lsets">${sets.map((x, i) => canEditTime(lv.ex) ? `<button class="btn tedit" data-act="edittime" data-ex="${lv.ex}" data-v="${i}">Set ${L.setNoOf(ex, i + 1)}: ${dur(x.reps)} ✎</button>` : `Set ${L.setNoOf(ex, i + 1)}${L.grp(ex) > 1 ? " · " + sideOf(ex, i + 1).toLowerCase() : ""}: ${dur(x.reps)}${x.kg ? " +" + L.fmtKg(x.kg) + " " + L.unitOf(ex) : ""}`).join("<br>")}</div>` : ""}
+    <div class="title">${flow ? `${esc(ex.name)} · ${fk + 1} of ${its.length}` : `${esc(ex.name)} · set ${setNo} of ${of}`}${sideTxt ? " · " + esc(sideTxt.toLowerCase()) : ""}${["hold", "rest"].includes(lv.phase) ? '<button class="x lmin" data-act="livemin" aria-label="Minimise, show Today">–</button>' : ""}<button class="x" data-act="liveclose" aria-label="Close">×</button></div>
+    <div class="detail lbody ${flow ? "lflow" : ""}">${main}${liveImg()}
+      ${sets.length && !flow ? `<div class="lsets">${sets.map((x, i) => canEditTime(lv.ex) ? `<button class="btn tedit" data-act="edittime" data-ex="${lv.ex}" data-v="${i}">Set ${L.setNoOf(ex, i + 1)}: ${dur(x.reps)} ✎</button>` : `Set ${L.setNoOf(ex, i + 1)}${L.grp(ex) > 1 ? " · " + sideOf(ex, i + 1).toLowerCase() : ""}: ${dur(x.reps)}${x.kg ? " +" + L.fmtKg(x.kg) + " " + L.unitOf(ex) : ""}`).join("<br>")}</div>` : ""}
     </div></div></div>`;
 }
 
@@ -897,6 +942,7 @@ const act = {
   wmode: (v) => {
     const s = session(), on = v === "short";
     if (s) { if (on) s.short = true; else delete s.short; persist(); } else ui.short = on;
+    if (flowOn()) { prog().lastShort = on; persist(); if (ui.live) { const n = firstOpenItem(); if (n) { setActive(n.ex); act.liveopen(); } } }
     if (ui.active && ui.active !== WARM && !items().some((i) => i.ex === ui.active)) setActive(null);
   },
   pick: (v) => { setActive(v); },
@@ -1060,8 +1106,9 @@ const act = {
     for (const x of Object.values(db.workouts)) { const f = x.items.find((i) => i.ex === id); if (f) { ref = f; break; } }
     let min = ref ? ref.min : e.type === "timed" ? 20 : e.type === "bodyweight" ? 10 : 8;
     let max = ref ? ref.max : e.type === "timed" ? min : e.type === "bodyweight" ? 12 : 10;
+    const def = !ref && DEFS[baseId(id)]; if (def) { min = def[1]; max = def[2]; }
     if (s.free && e.type === "timed" && e.fixed && !CARDIO.includes(id) && e.last && e.last.top) min = max = e.last.top; // free: start from what you held last time
-    (s.extra = s.extra || []).push({ ex: id, sets: e.tour ? 1 : ref ? ref.sets : 3 * L.grp(e), min, max, ...(s.free ? {} : { today: true }) });
+    (s.extra = s.extra || []).push({ ex: id, sets: e.tour ? 1 : ref ? ref.sets : def ? def[0] : 3 * L.grp(e), min, max, ...(s.free ? {} : { today: true }) });
     persist(); setActive(id); ui.dialog = null;
   },
   guide: () => {
@@ -1281,7 +1328,7 @@ const act = {
   liveopen: () => {
     const item = items().find((i) => i.ex === ui.active); if (!item) return;
     const d = draftFor(item);
-    ui.live = { ex: item.ex, phase: "setup", prep: db.settings.prepSec ?? 10, goal: d.reps, kg: d.kg || 0 };
+    ui.live = { ex: item.ex, phase: "setup", prep: flowOn() ? prog().prepSec ?? 10 : db.settings.prepSec ?? 10, goal: d.reps, kg: d.kg || 0 };
   },
   livestep: (v, el) => {
     const lv = ui.live, f = el.dataset.f, dir = +v, ex = db.exercises[lv.ex];
@@ -1289,8 +1336,11 @@ const act = {
     if (f === "goal") { const st = lv.goal > 300 || (lv.goal === 300 && dir > 0) ? 60 : 5; lv.goal = Math.max(5, lv.goal + dir * st); } // whole minutes from 5:00
     if (f === "kg") lv.kg = L.stepWeight(ex, lv.kg, dir);
   },
-  livestart: () => { if (!ensureSession()) return "norender"; beepInit(); wake(true); const lv = ui.live; db.settings.prepSec = lv.prep; save(db); liveGo(lv.prep ? "prep" : "hold"); },
+  livestart: () => { if (!ensureSession()) return "norender"; beepInit(); wake(true); const lv = ui.live; if (flowOn()) prog().prepSec = lv.prep; else db.settings.prepSec = lv.prep; save(db); liveGo(lv.prep ? "prep" : "hold"); },
   livestop: () => liveStop(false),
+  flowsound: () => { prog().sound = prog().sound === false; persist(); },
+  flowskip: () => { const s = session(), lv = ui.live; if (!s || !lv) return; L.entryFor(s, lv.ex).status = "skipped"; persist(); flowNext(); },
+  flowfinish: () => { liveClose(); return act.finishnow(); },
   liveskiprest: () => { ui.restEnd = null; liveGo(ui.live.phase === "prep" || !ui.live.prep ? "hold" : "prep"); },
   liveend: () => { // stop the exercise here, keep the sets done
     const lv = ui.live, s = session();
@@ -1491,8 +1541,8 @@ Sync.fetchNext().then((ch) => { if (ch) render(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") Sync.fetchNext().then((ch) => { if (ch) render(); }); });
 
 // Moving pictures are fetched ahead for offline use, one at a time: the next workout first, then the rest of the
-// programs in use, then all others (all 49 are 2 MB together).
-const LOOP_PROGS = ["sk4", "rc4", "hm2"];
+// programs in use, then all others (82 files, 3.5 MB together).
+const LOOP_PROGS = ["mf1", "sk4", "rc4", "hm2"];
 let loopBusy = false;
 function loopsAhead() {
   const ids = (p) => (p ? L.LETTERS.flatMap((l) => (p.workouts[l] ? [...(p.workouts[l].items || []), ...(p.workouts[l].short || [])] : [])).map((i) => baseId(i.ex)) : []);
@@ -1505,9 +1555,8 @@ async function fetchLoops() {
   try {
     await navigator.serviceWorker.ready;
     const c = await caches.open("gymlog-img");
-    for (const id of loopsAhead()) {
+    for (const u of loopsAhead().flatMap(loopUrls)) {
       if (!navigator.onLine) break;
-      const u = loopUrl(id);
       if (await c.match(u)) continue;
       const r = await fetch(u); if (r.ok && !(await c.match(u))) await c.put(u, r);
     }
@@ -1516,7 +1565,7 @@ async function fetchLoops() {
 }
 async function loopInfo() {
   const el = document.getElementById("loopinfo"); if (!el || !("caches" in window)) return;
-  try { const c = await caches.open("gymlog-img"); let n = 0; for (const id of LOOPS) if (await c.match(loopUrl(id))) n++; el.textContent = `Moving pictures saved for offline: ${n} of ${LOOPS.length}.`; } catch (e) {}
+  try { const c = await caches.open("gymlog-img"); const all = LOOPS.flatMap(loopUrls); let n = 0; for (const u of all) if (await c.match(u)) n++; el.textContent = `Moving pictures saved for offline: ${n} of ${all.length}.`; } catch (e) {}
 }
 setTimeout(fetchLoops, 3000);
 addEventListener("online", () => setTimeout(fetchLoops, 3000));
