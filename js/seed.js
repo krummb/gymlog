@@ -193,9 +193,9 @@ export const seedSettings = {
   theme: "c2",
 };
 
-// Morning Flow (MF1): one round, runs by itself (program.flow)
+// Morning Flow (MF1): workout C of HM2 since 0.43.0; one round, runs by itself (workout.flow)
 export const morningWorkouts = {
-  A: { name: "Morning Flow",
+  C: { name: "Morning Flow", flow: true, prepSec: 10,
     items: [it("arm_swings", 1, 60, 60), it("body_wave", 1, 60, 60), it("dead_arms", 1, 60, 60), it("trunk_twist", 1, 60, 60), it("marches", 1, 60, 60), it("light_bounces", 1, 45, 45), it("golf_swings", 1, 60, 60), it("ballet_squat", 1, 45, 45), it("horse_stance", 1, 30, 30), it("body_tapping", 1, 60, 60), it("slow_breathing", 1, 60, 60)],
     short: [it("arm_swings", 1, 45, 45), it("body_wave", 1, 60, 60), it("dead_arms", 1, 60, 60), it("ballet_squat", 1, 45, 45), it("slow_breathing", 1, 60, 60)] },
 };

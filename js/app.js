@@ -355,9 +355,9 @@ const fmtClock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2
 
 const hasShort = () => !!(workout().short && workout().short.length);
 const isShort = () => { const s = session(); return hasShort() && (s ? !!s.short : !!ui.short); };
-const shortToday = () => L.shortDay(prog()) || !!(prog().flow && prog().lastShort); // a flow program opens on the version used last time
-// 0.42.0: flow program (MF1): the live timer goes from exercise to exercise by itself, with its own get-ready time and sound
-const flowOn = () => !isFree() && !!(prog() && prog().flow);
+const shortToday = () => L.shortDay(prog()) || (flowOn() && !!workout().lastShort); // a flow workout opens on the version used last time
+// 0.42.0: flow workout (Morning Flow, HM2 C): the live timer goes from exercise to exercise by itself, with its own get-ready time and sound
+const flowOn = () => !isFree() && !!(workout() && workout().flow);
 // Full / Short switch (only when the PT has written a short version of this workout)
 function modeSwitch() {
   if (!hasShort()) return "";
@@ -709,7 +709,7 @@ function dialog() {
 let liveT = null, actx = null, wakeLock = null, lastBeep = null;
 function beepInit() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} }
 function beep(f = 880, d = 0.12) {
-  if (!actx || !(flowOn() ? prog().sound !== false : db.settings.beeps)) return;
+  if (!actx || !(flowOn() ? workout().sound !== false : db.settings.beeps)) return;
   try { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; g.gain.value = 0.25; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch (e) {}
 }
 async function wake(on) {
@@ -771,7 +771,7 @@ function restoreLive() {
   let v = null; try { v = JSON.parse(localStorage.getItem(LIVEKEY)); } catch (e) {}
   const s = L.openSession(db);
   if (!v || !s || s.id !== v.sid || (!s.free && (s.program || db.activeProgram) !== db.activeProgram) || !db.exercises[v.ex]) { try { localStorage.removeItem(LIVEKEY); } catch (e) {} return; }
-  ui.letter = v.letter || s.workout; setActive(v.ex);
+  ui.letter = s.workout; setActive(v.ex);
   delete v.sid; delete v.letter; delete v.min; ui.live = v; wake(true);
 }
 function liveTick() {
@@ -840,17 +840,17 @@ function liveView() {
   const st = (f, label, val) => `<div class="lstep"><span class="lcap">${label}</span><div class="sr">
       <button class="btn sq" data-act="livestep" data-f="${f}" data-v="-1" aria-label="Less ${label}">${I.minus}</button>${f === "kg" ? `<div class="val">${val}</div>` : `<button class="val vtap" data-act="livetype" data-v="${f}" aria-label="Type ${label}">${val}</button>`}
       <button class="btn sq" data-act="livestep" data-f="${f}" data-v="1" aria-label="More ${label}">${I.plus}</button></div></div>`;
-  const flow = flowOn(), its = items(), fk = its.findIndex((i) => i.ex === lv.ex), mins = Math.round(its.reduce((t, i) => t + i.min + (prog().prepSec ?? 10), 0) / 60);
+  const flow = flowOn(), its = items(), fk = its.findIndex((i) => i.ex === lv.ex), mins = Math.round(its.reduce((t, i) => t + i.min + (workout().prepSec ?? 10), 0) / 60);
   let main = "";
   if (flow && lv.phase === "setup") main = `<div class="lsub">${its.length} exercises · about ${mins} min. Runs by itself to the end.</div>
       ${modeSwitch()}
       ${st("prep", "Get ready", `<b>${lv.prep}</b><i>s</i>`)}
-      <button class="btn" data-act="flowsound">Sound: ${prog().sound !== false ? "on" : "off"}</button>
+      <button class="btn" data-act="flowsound">Sound: ${workout().sound !== false ? "on" : "off"}</button>
       <button class="btn primary lbtn" data-act="livestart">▶ Start</button>`;
   else if (flow && lv.phase === "prep") main = `<div class="lphase prep">Next: ${esc(ex.name)}</div><div class="lbig prep" id="livebig"></div>
       <div class="lcue">${esc(GUIDES[lv.ex] ? GUIDES[lv.ex].cue : ex.cue)}</div>
       <div class="lrow"><button class="btn lbtn" data-act="liveskiprest">Start now</button><button class="btn lbtn" data-act="flowskip">Skip</button></div>`;
-  else if (flow && lv.phase === "done") main = `<div class="lphase over">${esc(prog().name)} done</div><div class="lsub">${its.filter((i) => L.itemState(s, i).status === "done").length} of ${its.length} exercises</div>
+  else if (flow && lv.phase === "done") main = `<div class="lphase over">${esc(workout().name)} done</div><div class="lsub">${its.filter((i) => L.itemState(s, i).status === "done").length} of ${its.length} exercises</div>
       <button class="btn primary lbtn" data-act="flowfinish">Finish workout</button>`;
   else if (lv.phase === "setup") main = `${side}
       ${st("prep", "Get ready", `<b>${lv.prep}</b><i>s</i>`)}
@@ -942,7 +942,7 @@ const act = {
   wmode: (v) => {
     const s = session(), on = v === "short";
     if (s) { if (on) s.short = true; else delete s.short; persist(); } else ui.short = on;
-    if (flowOn()) { prog().lastShort = on; persist(); if (ui.live) { const n = firstOpenItem(); if (n) { setActive(n.ex); act.liveopen(); } } }
+    if (flowOn()) { workout().lastShort = on; persist(); if (ui.live) { const n = firstOpenItem(); if (n) { setActive(n.ex); act.liveopen(); } } }
     if (ui.active && ui.active !== WARM && !items().some((i) => i.ex === ui.active)) setActive(null);
   },
   pick: (v) => { setActive(v); },
@@ -1259,7 +1259,7 @@ const act = {
     if (open && Object.values(open.entries).some((e) => e.sets.length)) { cAlert(`${wlabel(open)} is still open. Finish it first, then switch.`); return "norender"; }
     if (open) delete db.sessions[open.id];
     db.activeProgram = v; db.workouts = db.programs[v].workouts;
-    persist(); ui.letter = L.nextLetter(db); setActive(null); ui.restEnd = null;
+    persist(); ui.letter = L.nextLetter(db); ui.short = shortToday(); setActive(null); ui.restEnd = null;
   },
   progmenu: (v) => {
     const p = db.programs[v], on = v === db.activeProgram;
@@ -1328,7 +1328,7 @@ const act = {
   liveopen: () => {
     const item = items().find((i) => i.ex === ui.active); if (!item) return;
     const d = draftFor(item);
-    ui.live = { ex: item.ex, phase: "setup", prep: flowOn() ? prog().prepSec ?? 10 : db.settings.prepSec ?? 10, goal: d.reps, kg: d.kg || 0 };
+    ui.live = { ex: item.ex, phase: "setup", prep: flowOn() ? workout().prepSec ?? 10 : db.settings.prepSec ?? 10, goal: d.reps, kg: d.kg || 0 };
   },
   livestep: (v, el) => {
     const lv = ui.live, f = el.dataset.f, dir = +v, ex = db.exercises[lv.ex];
@@ -1336,9 +1336,9 @@ const act = {
     if (f === "goal") { const st = lv.goal > 300 || (lv.goal === 300 && dir > 0) ? 60 : 5; lv.goal = Math.max(5, lv.goal + dir * st); } // whole minutes from 5:00
     if (f === "kg") lv.kg = L.stepWeight(ex, lv.kg, dir);
   },
-  livestart: () => { if (!ensureSession()) return "norender"; beepInit(); wake(true); const lv = ui.live; if (flowOn()) prog().prepSec = lv.prep; else db.settings.prepSec = lv.prep; save(db); liveGo(lv.prep ? "prep" : "hold"); },
+  livestart: () => { if (!ensureSession()) return "norender"; beepInit(); wake(true); const lv = ui.live; if (flowOn()) workout().prepSec = lv.prep; else db.settings.prepSec = lv.prep; save(db); liveGo(lv.prep ? "prep" : "hold"); },
   livestop: () => liveStop(false),
-  flowsound: () => { prog().sound = prog().sound === false; persist(); },
+  flowsound: () => { workout().sound = workout().sound === false; persist(); },
   flowskip: () => { const s = session(), lv = ui.live; if (!s || !lv) return; L.entryFor(s, lv.ex).status = "skipped"; persist(); flowNext(); },
   flowfinish: () => { liveClose(); return act.finishnow(); },
   liveskiprest: () => { ui.restEnd = null; liveGo(ui.live.phase === "prep" || !ui.live.prep ? "hold" : "prep"); },
@@ -1542,7 +1542,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 
 // Moving pictures are fetched ahead for offline use, one at a time: the next workout first, then the rest of the
 // programs in use, then all others (82 files, 3.5 MB together).
-const LOOP_PROGS = ["mf1", "sk4", "rc4", "hm2"];
+const LOOP_PROGS = ["sk4", "rc4", "hm2"];
 let loopBusy = false;
 function loopsAhead() {
   const ids = (p) => (p ? L.LETTERS.flatMap((l) => (p.workouts[l] ? [...(p.workouts[l].items || []), ...(p.workouts[l].short || [])] : [])).map((i) => baseId(i.ex)) : []);

@@ -337,9 +337,23 @@ function migrate(db) {
     db.progRev = Math.max(db.progRev || 0, 22);
   }
   if ((db.progRev || 0) < 23) {
-    // 23 (2027-01-01, skating chat): new program MF1 "Morning Flow", full and short. flow = the live timer runs from exercise to exercise by itself
-    if (!db.programs.mf1) db.programs.mf1 = { name: "Morning Flow", code: "MF1", flow: true, prepSec: 10, restBetween: 10, noWarmup: true, workouts: clone(morningWorkouts) };
+    // 23 (2027-01-01, skating chat): program MF1 "Morning Flow"; replaced the same morning by 24
     db.progRev = Math.max(db.progRev || 0, 23);
+  }
+  if ((db.progRev || 0) < 24) {
+    // 24 (2027-01-01, user): Morning Flow is workout C of HM2 "Home mobility", not a program of its own. Times changed
+    // by hand and sessions already logged in MF1 (0.42.0) move along
+    const mf = db.programs.mf1, hm = db.programs.hm2;
+    if (hm && !hm.workouts.C) {
+      hm.workouts.C = clone(morningWorkouts.C);
+      if (mf && mf.workouts.A) { Object.assign(hm.workouts.C, clone(mf.workouts.A), { flow: true }); for (const k of ["prepSec", "sound", "lastShort"]) if (mf[k] != null) hm.workouts.C[k] = mf[k]; }
+    }
+    if (mf && hm) {
+      for (const s of Object.values(db.sessions)) if (s.program === "mf1") { s.program = "hm2"; s.workout = "C"; }
+      if (db.activeProgram === "mf1") db.activeProgram = "hm2";
+      delete db.programs.mf1;
+    }
+    db.progRev = Math.max(db.progRev || 0, 24);
   }
   linkActive(db);
   return db;

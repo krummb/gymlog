@@ -53,8 +53,10 @@ export function finishedSessions(db, all = false) {
 // A program may have fewer than four workouts (HM2 has A and B)
 export const lettersOf = (db) => LETTERS.filter((l) => db.workouts && db.workouts[l]);
 export const restBetween = (db) => { const p = db.programs && db.programs[db.activeProgram]; return p && p.restBetween != null ? p.restBetween : db.settings.restSec; };
+// Letters that take turns. A flow workout (Morning Flow) is done any day and never moves the order of the others
+const roundOf = (db) => { const ls = lettersOf(db), r = ls.filter((l) => !db.workouts[l].flow); return r.length ? r : ls; };
 export function nextLetter(db) {
-  const ls = lettersOf(db), done = finishedSessions(db);
+  const ls = roundOf(db), done = finishedSessions(db).filter((s) => ls.includes(s.workout));
   if (!done.length) return ls[0] || "A";
   const i = ls.indexOf(done[done.length - 1].workout);
   return ls[(i + 1) % ls.length] || ls[0] || "A";
@@ -63,7 +65,9 @@ export function nextLetter(db) {
 // Which letters are done in the current round: a round ends when all four are done, then all start unmarked again
 export function cycleDone(db) {
   let out = new Set();
-  for (const s of finishedSessions(db)) { out.add(s.workout); if (out.size >= lettersOf(db).length) out = new Set(); }
+  const ls = roundOf(db), all = finishedSessions(db);
+  for (const s of all) { if (!ls.includes(s.workout)) continue; out.add(s.workout); if (out.size >= ls.length) out = new Set(); }
+  for (const s of all) if (!ls.includes(s.workout) && db.workouts[s.workout] && new Date(s.finishedAt).toDateString() === new Date().toDateString()) out.add(s.workout); // flow: marked as done for today
   return out;
 }
 
