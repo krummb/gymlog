@@ -1,3 +1,4 @@
+import { CATS } from "./alts.js";
 // Theme-independent logic: targets, rotation, sessions.
 export const LETTERS = ["A", "B", "C", "D"];
 
@@ -268,4 +269,26 @@ export function currentText(ex) {
   if (!ex.last) return "–";
   if (ex.type === "timed") return ex.last.top + " s";
   return ex.last.kg ? fmtKg(ex.last.kg) + " " + unitOf(ex) : "BW";
+}
+
+// Training or light (0.44.0, the PT's rule): stretching (HM2), recovery (RC4) and walks are light, a day with only those is
+// a rest day. A misc workout is light when it holds only stretches or walking, unless the user chose (session.light).
+const LIGHT_PROGS = ["hm2", "rc4"], LIGHT_CATS = ["Mobility & recovery", "Morning flow"];
+export function isLight(db, s) {
+  if (!s.free) return LIGHT_PROGS.includes(s.program);
+  if (s.light != null) return s.light;
+  const ids = Object.entries(s.entries).filter(([, e]) => e.sets.length).map(([id]) => id.split("#")[0]);
+  return ids.length > 0 && ids.every((id) => id === "hike" || LIGHT_CATS.includes((db.exercises[id] && db.exercises[id].cat) || CATS[id]));
+}
+const dkey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+// Training days in a row up to today (or yesterday, while today has no training yet), by the phone's own dates
+export function trainStreak(db) {
+  const days = new Set(Object.values(db.sessions).filter((s) => s.finishedAt && !isLight(db, s)).map((s) => dkey(new Date(s.startedAt))));
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  const today = days.has(dkey(d)); if (!today) d.setDate(d.getDate() - 1);
+  const to = new Date(d); let n = 0;
+  while (days.has(dkey(d))) { n++; d.setDate(d.getDate() - 1); }
+  const from = new Date(d); from.setDate(from.getDate() + 1);
+  const f = (x, m = true) => x.toLocaleDateString("en-GB", m ? { day: "numeric", month: "short" } : { day: "numeric" });
+  return { n, today, span: !n ? "" : n === 1 ? f(to) : from.getMonth() === to.getMonth() ? `${f(from, false)}–${f(to)}` : `${f(from)} – ${f(to)}`, rest: days.size ? f(d) : "" };
 }

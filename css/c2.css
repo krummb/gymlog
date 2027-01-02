@@ -423,3 +423,6 @@ footer .drives .drive.dfree { flex-basis:40px; }
 .lrow { display:flex; gap:8px; width:100%; }
 .lrow .btn { flex:2; } .lrow .btn + .btn { flex:1; }
 .overlay.live.hiviz .lcue { color:#000; } .overlay.live.hizgrn .lcue { color:#fff; }
+/* 0.44.0: training or light choice, streak line */
+.overlay .win .wmode { display:flex; gap:8px; }
+.overlay .win .wmode .btn { flex:1; min-height:44px; justify-content:center; text-align:center; }

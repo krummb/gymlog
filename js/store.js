@@ -355,6 +355,15 @@ function migrate(db) {
     }
     db.progRev = Math.max(db.progRev || 0, 24);
   }
+  if ((db.progRev || 0) < 25) {
+    // 25 (2027-01-02, skating chat): new pulling texts; Scapular Pull-Up in SK4 S1 before the pull-ups (full version only);
+    // the two stroller walks of 29 Dec are light days
+    for (const id of ["pull_up", "one_arm_row", "face_pull"]) if (db.exercises[id]) db.exercises[id].cue = GUIDES[id].cue;
+    const a = db.programs.sk4 && db.programs.sk4.workouts.A, i = a ? a.items.findIndex((x) => x.ex === "pull_up") : -1;
+    if (i >= 0 && !a.items.some((x) => x.ex === "scap_pull_up")) a.items.splice(i, 0, { ex: "scap_pull_up", sets: 1, min: 5, max: 6 });
+    for (const s of Object.values(db.sessions)) if (s.free && s.light == null && s.name === "stroller" && (s.startedAt || "").startsWith("2026-12-29")) s.light = true;
+    db.progRev = Math.max(db.progRev || 0, 25);
+  }
   linkActive(db);
   return db;
 }

@@ -1,4 +1,4 @@
-import { hm } from "./logic.js";
+import { hm, isLight, trainStreak } from "./logic.js";
 // Optional one-way backup to a private GitHub repo, so the data can be read without exporting from the phone.
 // Writes two files: gymlog.json (everything) and log.md (readable: current weights + finished sessions, newest first).
 // Settings (repo, token) live in their own localStorage key, never inside the exported data.
@@ -38,6 +38,8 @@ function setsText(ex, sets) {
 
 export function buildLog(db) {
   const L = [`# GymLog results`, ``, `Generated ${new Date().toISOString()} · kg · weights for dumbbells are per hand · reps listed per set in order · per-leg/side exercises listed L, R in order (L/R labels where logged separately) · note: = the user's own remark on that exercise that day · Misc workout = outside the program, does not move the S1-S4 order or the current weights`, ``];
+  const st = trainStreak(db);
+  L.push(`**Training days in a row: ${st.n}${st.span ? ` (${st.span})` : ""}.${st.rest ? ` Last rest day: ${st.rest}.` : ""}**${st.today ? "" : " No training logged yet on the day this was generated."} Counted by the app. Each session heading ends with training or light; a day with only light sessions (stretching, recovery, walks) is a rest day.`, ``);
   if ((db.bodyLog || []).length) L.push(`## Body weight`, ``, ...db.bodyLog.slice().reverse().map((b) => `- ${b.date}: ${b.kg} kg`), ``);
   L.push(`## Current exercise weights`, ``);
   for (const e of Object.values(db.exercises)) {
@@ -51,7 +53,7 @@ export function buildLog(db) {
     const p = db.programs && db.programs[s.program];
     const w = s.free ? null : (p ? p.workouts : db.workouts)[s.workout];
     const mins = s.finishedAt ? Math.round((new Date(s.finishedAt) - new Date(s.startedAt)) / 60000) : null;
-    L.push(s.free ? `### ${fmtDate(s.startedAt)} · Misc workout${s.name ? " · " + s.name : ""}${s.past ? " · logged afterwards" : Object.keys(s.entries).length && Object.keys(s.entries).every((i) => (db.exercises[i] || {}).tour) ? "" : mins != null ? ` · ${mins} min` : " · in progress / unfinished"}` : `### ${fmtDate(s.startedAt)} · ${p ? p.code + " · " : ""}Workout ${s.workout}${w ? " · " + w.name : ""}${s.short ? " · short version" : ""}${mins != null ? ` · ${mins} min` : " · in progress / unfinished"}`);
+    L.push((s.free ? `### ${fmtDate(s.startedAt)} · Misc workout${s.name ? " · " + s.name : ""}${s.past ? " · logged afterwards" : Object.keys(s.entries).length && Object.keys(s.entries).every((i) => (db.exercises[i] || {}).tour) ? "" : mins != null ? ` · ${mins} min` : " · in progress / unfinished"}` : `### ${fmtDate(s.startedAt)} · ${p ? p.code + " · " : ""}Workout ${s.workout}${w ? " · " + w.name : ""}${s.short ? " · short version" : ""}${mins != null ? ` · ${mins} min` : " · in progress / unfinished"}`) + (isLight(db, s) ? " · light" : " · training"));
     if (s.warmup) L.push(`- Warm-up: ${s.warmEx ? s.warmEx : s.warmup === true ? "done" : s.warmup}${s.warmSec ? ` (${Math.round(s.warmSec / 60)} min)` : ""}`);
     const order = w ? w.items.map((i) => i.ex).filter((id) => s.entries[id]) : [];
     for (const id of Object.keys(s.entries)) if (!order.includes(id)) order.push(id);

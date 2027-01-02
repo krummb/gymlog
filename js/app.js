@@ -217,7 +217,7 @@ function today() {
     <div class="panel">
       <div class="thead"><span></span><span>Name</span><span>Today</span></div>
       ${[...rows.filter((r) => !r.closed), ...rows.filter((r) => r.closed)].map((r, i) => r.html.replace("@ALT@", i % 2 ? "" : "alt")).join("")}
-      <div class="status">${doneCount} / ${its.length} exercises done${s ? "" : " · not started"}</div>
+      <div class="status">${doneCount} / ${its.length} exercises done${s ? "" : " · not started"}</div>${s ? "" : streakLine()}
     </div>
     ${isFree() ? '<button class="btn finish" data-act="addtoday">+ Add exercise</button>' : ""}${allClosed ? "" : fin}${isFree() ? '<button class="btn finish" data-act="freecancel">Discard, don\'t save</button>' : ""}${modeRow}`;
 }
@@ -592,6 +592,10 @@ function progCode(name) {
 const dur = (s) => (s >= 120 ? fmtClock(s) : `${s} s`);
 const sideOf = (ex, n) => (!ex ? "" : ex.type !== "timed" ? (L.grp(ex) > 1 ? `${n % 2 ? "Left" : "Right"} ${ex.per}` : "") : ex.per === "direction" ? ["Front", "Back", "Left side", "Right side"][(n - 1) % 4]
   : ex.per === "leg" || ex.per === "side" ? `${n % 2 ? "Left" : "Right"} ${ex.per}` : "");
+const streakLine = () => { const t = L.trainStreak(db); return t.rest ? `<div class="status streak">Training days in a row: <b>${t.n}</b>${t.span ? ` (${t.span})` : ""} · last rest day ${t.rest}</div>` : ""; };
+// Training or light day, for a misc workout (the choice when finishing, changeable afterwards)
+const dayType = (s) => `<p class="small">Counts as</p><div class="wmode">${[["", "Training"], ["light", "Light"]].map(([v, t]) => `<button class="btn ${!!v === L.isLight(db, s) ? "primary" : ""}" data-act="daytype" data-v="${v}" data-s="${esc(s.id)}">${t}</button>`).join("")}</div>
+      <p class="small">Light: stretching, recovery or a walk. A day with only light sessions counts as a rest day.</p>`;
 const catOf = (id) => { const c = (db.exercises[id] && db.exercises[id].cat) || CATS[baseId(id)]; return CAT_ORDER.includes(c) ? c : "Other"; };
 function progTags(id) {
   const ls = L.lettersOf(db).filter((l) => db.workouts[l].items.some((i) => i.ex === id));
@@ -929,7 +933,7 @@ async function startFree(from) {
     L.finishSession(db, o);
   } else if (o) delete db.sessions[o.id];
   const s = L.newFree(db, { name: r.name.trim(), date: r.date, past: r.past });
-  if (from) s.extra = L.repeatFree(db, from);
+  if (from) { s.extra = L.repeatFree(db, from); if (from.light != null) s.light = from.light; }
   persist();
   ui.letter = L.FREE; ui.short = false; ui.restEnd = null; setActive(null);
   if (!from) act.addtoday();
@@ -998,8 +1002,14 @@ const act = {
       return `<div class="frow1"><b>${esc(ex.name)}</b><span>${esc(x)}</span>${e.note ? `<i>${esc(e.note)}</i>` : ""}</div>`;
     }).join("");
     ui.dialog = { title: `${freeName(s)} · ${fmtDay(s.startedAt)}`, ok: false, body: `${rows}
+      ${dayType(s)}
       ${L.repeatFree(db, s).length ? `<button class="btn primary wide" data-act="freeagain" data-v="${esc(id)}">Do it again…</button>` : ""}
       <button class="btn wide" data-act="free">Back to the list</button>` };
+  },
+  daytype: (v, el) => {
+    const s = db.sessions[el.dataset.s]; if (!s) return;
+    s.light = v === "light"; persist();
+    if (s.finishedAt) act.freeshow(s.id); else act.finish();
   },
   freeagain: (id) => { ui.dialog = null; return startFree(db.sessions[id]); },
   freecancel: async () => { // leave a misc workout without saving it; asks only when something was logged
@@ -1413,6 +1423,7 @@ const act = {
     const parts = [`${done} of ${st.length} exercises done`]; if (skipped) parts.push(`${skipped} skipped`); if (open) parts.push(`${open} not done`);
     ui.dialog = { title: isFree() ? "Finish misc workout?" : `Finish workout ${ui.letter}?`, ok: false, body: `<p>${parts.join(", ")}.</p>
       <p class="small">${isFree() ? "Saved for you and the PT. Your program and its weights stay as they are." : "Your results are saved and become the starting point for next time."}</p>
+      ${isFree() ? dayType(s) : ""}
       <button class="btn primary wide" data-act="finishnow">Finish workout</button><button class="btn wide" data-act="close">Keep going</button>` };
   },
   finishnow: () => {

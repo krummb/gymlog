@@ -52,14 +52,15 @@ export const GUIDES = {
   "mistakes": "elbows drifting forward; leaning over the bar to push; letting the stack bounce"
  },
  "face_pull": {
-  "cue": "Elbows high, pull the rope towards your face and split the ends apart. Squeeze shoulder blades.",
+  "cue": "Rope at face height, thumbs toward you. Pull toward your eyes, elbows high, and end with your hands beside your ears.",
   "steps": [
-   "Rope on a pulley at upper-chest to face height. Take it with thumbs pointing back and step back until your arms are straight.",
-   "Stand tall with a slight lean back and ribs down.",
-   "Pull the rope to your face so your hands finish beside your ears, elbows high.",
-   "Squeeze your shoulder blades for a second, then return slowly."
+   "Attachment: the rope (two ends with knobs), pulley at face height. No rope: a resistance band around the post, held the same way. A straight bar or one single handle doesn't work, because the hands must be able to come apart.",
+   "Grip: one end in each hand, knobs by the thumbs and index fingers. Palms face each other, thumbs point toward you, knuckles up when you pull.",
+   "Step back until your arms are straight. Stand tall, ribs down.",
+   "Pull toward your eyes and pull the ends apart. Elbows stay at shoulder height. At the end the hands are beside the ears, thumbs pointing behind you.",
+   "Squeeze the shoulder blades for 1 s and return slowly."
   ],
-  "mistakes": "weight so heavy you lean back to pull; elbows dropping low; no squeeze at the end"
+  "mistakes": "thumbs toward the machine; elbows dropping; hands ending together under the chin (that is a row); leaning back to pull"
  },
  "goblet_squat": {
   "cue": "Dumbbell at your chest, elbows inside your knees. Sit down between your hips, chest tall.",
@@ -112,14 +113,14 @@ export const GUIDES = {
   "mistakes": "swinging for momentum; lifting only the legs with no pelvic tilt; dropping down fast"
  },
  "pull_up": {
-  "cue": "Start from a dead hang, shoulders down. Pull your chest to the bar, elbows down, lower under control.",
+  "cue": "Shoulder blades down first, then bend the arms. Drive the elbows down to your ribs, chest to the bar. Lower slowly.",
   "steps": [
-   "Grip just outside shoulder width, overhand or neutral. Hang with straight arms and shoulders pulled slightly down.",
-   "Pull your chin over the bar, leading with the chest and driving elbows down.",
-   "Lower over 2-3 s to a full hang.",
-   "Last set of the session: slow negatives (jump up, lower over 4-5 s) or band-assisted."
+   "Overhand grip just outside shoulder width. Hang with straight arms.",
+   "Pull the shoulder blades down before the elbows bend. Think of the hands as hooks, no harder grip than needed.",
+   "Drive the elbows down toward your ribs until the chin is over the bar, chest leading.",
+   "Lower over 2-3 s to straight arms, and set the shoulder blades again before the next rep."
   ],
-  "mistakes": "kipping; half reps; shrugging up towards your ears"
+  "mistakes": "starting with the arms; shrugging up to the ears; rolling the shoulders forward at the top; kipping; half reps"
  },
  "incline_db_press": {
   "cue": "Bench at 30 degrees. Press up, lower to your upper chest with elbows tucked slightly.",
@@ -132,14 +133,14 @@ export const GUIDES = {
   "mistakes": "bench too steep, which turns it into a shoulder press; elbows flaring wide; shoulders rising off the bench"
  },
  "one_arm_row": {
-  "cue": "Flat back, pull the dumbbell towards your hip, elbow past your torso. No twisting. (Per side.)",
+  "cue": "Flat back. Pull the shoulder blade back, then the elbow toward your back pocket. Forearm hangs straight down. (Per side.)",
   "steps": [
-   "Place one knee and the same-side hand on a bench, other foot on the floor, back flat.",
-   "Let the dumbbell hang with your arm straight.",
-   "Pull it towards your hip and pause for a second.",
-   "Lower to a full stretch. Finish all reps, then switch sides."
+   "One knee and the same-side hand on a bench, other foot on the floor, back flat.",
+   "Let the dumbbell hang with a straight arm.",
+   "Pull the shoulder blade back first, then the elbow up and back. The dumbbell ends beside your waist. Pause 1 s.",
+   "Lower over 2 s to a full stretch. Finish all reps, then switch sides."
   ],
-  "mistakes": "rotating your torso; jerking the weight; pulling towards your chest instead of your hip"
+  "mistakes": "swinging the dumbbell back with the forearm; twisting the torso; so heavy that the arm does the work"
  },
  "reverse_fly": {
   "cue": "Chest on the pad, soft elbows. Sweep arms out and back to shoulder height, squeeze, return slowly.",
@@ -1183,5 +1184,15 @@ export const GUIDES = {
    "Finish all reps, then switch. When 15 are easy, hold a dumbbell."
   ],
   "mistakes": "short range; ankle rolling outwards; bouncing; bending the knee to help"
+ },
+ "scap_pull_up": {
+  "cue": "Hang with straight arms. Pull only the shoulder blades down, so your body rises a few centimetres. Arms stay straight.",
+  "steps": [
+   "Hang from the bar, hands just outside shoulder width, arms straight, shoulders up by the ears.",
+   "Without bending the elbows, pull the shoulder blades down and slightly together. Your head rises 3-5 cm between the arms.",
+   "Hold for 2 s and feel the muscles under the armpits.",
+   "Let the shoulders rise again, slowly."
+  ],
+  "mistakes": "bending the elbows; swinging; making it bigger than it is"
  }
 };
