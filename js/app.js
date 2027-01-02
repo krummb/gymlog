@@ -694,7 +694,7 @@ function settings() {
     ${syncPanel()}
     <div class="setlabel">Backup</div>
     <p class="small" id="loopinfo"></p>
-    <p class="small">Data lives on this phone. Export now and then to be safe.</p>
+    <p class="small">${Sync.configured() ? "The original is on this phone. Every sync also puts a full copy in your private GitHub repo. New or lost phone: install the app, paste a token under Sync to GitHub, tap Sync now and then Restore from GitHub. An export is an extra copy that needs no token." : "Data lives only on this phone. Export now and then to be safe, or turn on Sync to GitHub."}</p>
     <button class="btn" data-act="export">Export backup (.json)</button>
     <button class="btn" data-act="import">Import backup…</button>
     <input type="file" id="importfile" accept="application/json" hidden>

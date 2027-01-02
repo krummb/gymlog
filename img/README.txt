@@ -39,3 +39,5 @@ Animated (0.12.0): db_bulgarian-1.webp and cable_crunch-1.webp are animated WebP
 0.41.0 (2026-12-31): all 49 loops from 46ecd1b (2 MB together), made the same way. The phone stores all of them ahead. The loop opens the guide, the still stays at the bottom.
 
 0.42.0 (2027-01-01): Morning Flow (11 stills, 10 loops, commit 03643ba) and the 31 Dec set (12 stills, 22 loops, one loop2, commit 91ff031), delivered ready converted. `<id>-loop2-dark.avif` = second angle, listed in LOOPS2 in js/loops.js.
+
+0.44.1 (2027-01-02): face_pull loop2 (hands), scap_pull_up (still and loop), new pull_up loop, from 214c397.

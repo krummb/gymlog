@@ -55,7 +55,7 @@ export const GUIDES = {
   "cue": "Rope at face height, thumbs toward you. Pull toward your eyes, elbows high, and end with your hands beside your ears.",
   "steps": [
    "Attachment: the rope (two ends with knobs), pulley at face height. No rope: a resistance band around the post, held the same way. A straight bar or one single handle doesn't work, because the hands must be able to come apart.",
-   "Grip: one end in each hand, knobs by the thumbs and index fingers. Palms face each other, thumbs point toward you, knuckles up when you pull.",
+   "Grip: one end in each hand, knobs by the thumbs and index fingers. Palms face each other, thumbs up and tilted toward you, the rope leaving the hand on the little-finger side.",
    "Step back until your arms are straight. Stand tall, ribs down.",
    "Pull toward your eyes and pull the ends apart. Elbows stay at shoulder height. At the end the hands are beside the ears, thumbs pointing behind you.",
    "Squeeze the shoulder blades for 1 s and return slowly."
@@ -536,7 +536,7 @@ export const GUIDES = {
   "extra": [
    [
     "Space",
-    "the bounds go back and forth over the same two spots, they don't travel. Hops of about 50 cm are enough, so a clear strip about 2 m wide and 1 m deep works. Videos with 3 m jumps are the advanced version. The hold on landing matters more than the distance."
+    "the bounds go back and forth over the same two spots, they don't travel. Hops of 70-80 cm between two markers, landing without a sound, so a clear strip about 2 m wide and 1 m deep works. Videos with 3 m jumps are the advanced version. The hold on landing matters more than the distance."
    ],
    [
     "No room at all?",

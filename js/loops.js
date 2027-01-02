@@ -9,8 +9,9 @@ export const LOOPS = [
   "overhead_triceps_ext", "pallof_press", "pull_up_negative", "reverse_wrist_curl", "seated_row", "skater_bound",
   "slider_lateral_push", "straight_arm_pulldown", "trap_bar_deadlift", "triceps_pushdown", "weighted_dips", "weighted_pull_up",
   "wrist_curl",
+  "scap_pull_up",
   // 1 Jan 2027: Morning Flow, spare exercises, twelve more
   "arm_swings", "body_wave", "dead_arms", "trunk_twist", "marches", "light_bounces", "golf_swings", "ballet_squat", "body_tapping", "slow_breathing", "thread_needle", "adductor_rock_back", "hip_switch_90_90", "worlds_greatest_stretch", "chest_supported_row", "suitcase_carry", "cossack_squat", "lateral_step_down", "cable_woodchop", "sl_calf_raise", "reverse_fly", "pull_up", "hanging_knee_raise", "bird_dog", "ball_leg_curl", "prone_leg_curl", "glute_bridge", "cat_cow", "thoracic_rotation", "ankle_mobility", "band_ext_rotation", "finger_extension",
 ];
 // A second loop from another angle: img/<id>-loop2-dark.avif, shown under the first
-export const LOOPS2 = ["trap_bar_deadlift"];
+export const LOOPS2 = ["trap_bar_deadlift", "face_pull"];

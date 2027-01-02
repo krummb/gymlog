@@ -405,7 +405,7 @@ export function mergeData(base, extra) {
     if (real(e.last) && (!real(b.last) || e.last.date > b.last.date)) b.last = e.last;
   }
   for (const [id, p] of Object.entries(x.programs || {})) if (!m.programs[id]) m.programs[id] = p;
-  if (x.activeProgram && m.programs[x.activeProgram]) m.activeProgram = x.activeProgram;
+  if (Object.keys(x.sessions).length && x.activeProgram && m.programs[x.activeProgram]) m.activeProgram = x.activeProgram;
   return migrate(m);
 }
 
