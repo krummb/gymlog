@@ -43,7 +43,7 @@ ERE=[(178,.01),(160,.04),(143,.20),(145,.48),(156,.78),(177,.97)]
 RHO=[(192,1.09),(192,.84),(152,.67),(141,.72),(141,.96),(160,1.05)]
 OV=('ere','rho','hf','rft')          # drawn only when a picture highlights them, on top of what covers them
 # picture highlight name -> groups
-SETS=dict(ham=['bf','semi'],quad=['rf','vl','vm'],calf=['gl','gm','sol'],glute=['glu'],gmed=['gme'],delt=['da','dl'],fdelt=['da'],rdelt=['dp'],tri=['tla','tlo'],bi=['bi'],pec=['pu','pl'],upec=['pu'],abs=['ab1','ab2','ab3','ab4'],obl=['obl'],lat=['lat'],rhom=['rho','tm'],infra=['sca'],trap=['tu','tm','tl'],flex=['flex'],ext=['ext'],erec=['ere'],add=['add'],tib=['ta'],hipf=['hf','rft'],neck=['scm'])
+SETS=dict(ltrap=['tl'],ham=['bf','semi'],quad=['rf','vl','vm'],calf=['gl','gm','sol'],glute=['glu'],gmed=['gme'],delt=['da','dl'],fdelt=['da'],rdelt=['dp'],tri=['tla','tlo'],bi=['bi'],pec=['pu','pl'],upec=['pu'],abs=['ab1','ab2','ab3','ab4'],obl=['obl'],lat=['lat'],rhom=['rho','tm'],infra=['sca'],trap=['tu','tm','tl'],flex=['flex'],ext=['ext'],erec=['ere'],add=['add'],tib=['ta'],hipf=['hf','rft'],neck=['scm'])
 GROW=.0030
 def band(X,P,w):
     """signed distance to a strip of half width w (list) along the 3-D points P, and the side offset"""
